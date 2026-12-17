@@ -19,7 +19,9 @@ namespace Orbit {
         public readonly string DirectoryPath;
         string Guard {get{return Path.Combine(DirectoryPath,".gitignore");}}
         public ProjectLog(Profiles p){
-            if(String.IsNullOrWhiteSpace(p.Folder)||!Path.IsPathRooted(p.Folder)||!Directory.Exists(p.Folder))
+            if(String.IsNullOrWhiteSpace(p.Folder)||!Path.IsPathRooted(p.Folder)||
+               (Environment.OSVersion.Platform==PlatformID.Win32NT && p.Folder.StartsWith(@"\\",StringComparison.Ordinal))||
+               !Directory.Exists(p.Folder))
                 throw new Notice("First choose the local project folder that both accounts may access.");
             project=new DirectoryInfo(p.Folder).FullName.TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar);
             root=p.Root;
@@ -80,6 +82,10 @@ namespace Orbit {
                ReadSmall(Path.Combine(DirectoryPath,".orbit-id"),64)!=id)
                 throw new Notice("The thread marker or Git ignore rule changed. Orbit left the project alone.");
             return true;
+        }
+        public string ProjectId(){
+            Require();
+            return ReadSmall(binding,64);
         }
         void Require(){
             if(!Enabled())throw new Notice("Enable this project thread before sharing progress.");

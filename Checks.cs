@@ -57,6 +57,7 @@ namespace Orbit {
                 Verify(Windows.Rank(true,false,false,true,0,0)>0&&Windows.Rank(true,false,false,false,1100,700)>Windows.Rank(true,false,false,false,300,250),"Minimized windows can be restored and larger windows take priority");
                 Verify(!Windows.Focus(hidden)&&!Windows.Focus(null),"No focus attempt with an invalid window");
                 CheckProjectThread(fake,again);
+                CheckRecovery(fake,again);
                 var board=new Board(again);
                 Verify(board.Hit.All(x=>new Rectangle(0,0,Board.W,Board.H).Contains(x))&&board.Hit.Select((x,i)=>board.At(new Point(x.X+2,x.Y+2))==i).All(x=>x),"All profile, project and handoff targets are reachable");
                 Verify(!board.Hit.Any(x=>board.Hit.Any(y=>x!=y&&x.IntersectsWith(y))),"Hit regions do not overlap");
@@ -69,6 +70,74 @@ namespace Orbit {
                 return 0;
             }catch(Exception e){Console.Error.WriteLine(e.Message);return 1;}
             finally{Directory.Delete(fake,true);}
+        }
+        static void CheckRecovery(string fake,Profiles p){
+            p.Folder=Directory.CreateDirectory(Path.Combine(fake,"Recovery")).FullName;
+            var log=new ProjectLog(p);
+            Verify(Denied(()=>new Checkpoints(p,log)),"No checkpoint storage before opting in");
+            log.Enable();
+            var cp=new Checkpoints(p,log);
+            Verify(!cp.Load().Tracking && Denied(()=>cp.ContinuePrompt(0)),"Empty task cannot be handed off");
+            string task="Build the calendar "+(char)0x2605+"\r\nCheck navigation, keyboard access and export.";
+            Verify(Denied(()=>cp.Save("",true))&&Denied(()=>cp.Save(new String('a',100001),true)),"Blank and oversized tasks refused");
+            string a=Path.Combine(p.Folder,"layout.cs"),b=Path.Combine(p.Folder,"app.js");
+            File.WriteAllText(a,"user-supplied-draft");
+            File.WriteAllText(Path.Combine(p.Folder,".env.local"),"simulated private data");
+            string ignored=Directory.CreateDirectory(Path.Combine(p.Folder,"node_modules")).FullName;
+            File.WriteAllText(Path.Combine(ignored,"dependency.js"),"test");
+            cp.Save(task,true);
+            var initial=cp.Capture();
+            Verify(initial.HasBaseline&&initial.Index.Count==1&&initial.Index.ContainsKey("layout.cs"),
+                "First scan excludes dependency folders, dot-env and log files");
+            Verify(cp.Capture().History.Count==initial.History.Count,"Unchanged scans produce no duplicate events");
+            string first=cp.ContinuePrompt(0);
+            Verify(first.EndsWith(task,StringComparison.Ordinal)&&first.Contains("slot 1")&&
+                first.Contains("after each milestone")&&log.Preview()=="","Start and recover without a note");
+            p.Save();
+            File.WriteAllText(a,"partial edits from agent");
+            File.WriteAllText(b,"unfinished");
+            var other=new Profiles(fake);other.Load();other.Selected=2;
+            var otherLog=new ProjectLog(other);
+            var reopened=new Checkpoints(other,otherLog);
+            var recovered=reopened.Capture();
+            Verify(recovered.Goal==task&&recovered.History[0].Contains("Edited    layout.cs")&&
+                recovered.History[0].Contains("Added     app.js"),"Recover changes made while Orbit was closed");
+            string prompt=reopened.ContinuePrompt(2);
+            Verify(prompt.EndsWith(task,StringComparison.Ordinal)&&prompt.Contains("slot 3")&&prompt.Contains("staged and unstaged")&&
+                prompt.Contains("app.js")&&prompt.Contains("layout.cs")&&prompt.Contains(log.ProjectId()),
+                "Another slot receives the original task and recovery instructions");
+            Verify(!prompt.Contains("partial edits")&&!prompt.Contains("unfinished\r\n")&&!prompt.Contains("simulated private")&&
+                !prompt.Contains(fake)&&!prompt.Contains(".env.local"),"Continuation omits source contents, excluded names and local absolute path");
+            Verify(!Directory.GetFiles(log.DirectoryPath).Any(n=>File.ReadAllText(n).Contains(task))&&!File.ReadAllText(p.Settings).Contains(task),
+                "Original task is outside project and launcher preferences");
+            log.Add("unverified status - do not send this text to the clipboard",0);
+            Verify(!cp.ContinuePrompt(3).Contains("unverified status")&&cp.ContinuePrompt(3).Contains("untrusted clues"),
+                "Untrusted note instructions are not inserted into a prompt");
+            File.Delete(b);
+            var removed=cp.Capture();
+            Verify(removed.History[0].Contains("Removed   app.js")&&File.ReadAllText(a)=="partial edits from agent",
+                "Detect deletions without modifying the project");
+            cp.Save(task,false);
+            File.WriteAllText(b,"after pause");
+            Verify(!cp.Capture().Index.ContainsKey("app.js"),"Paused tracking does not scan changes");
+            cp.Save(task,true);
+            Verify(cp.Capture().Index.ContainsKey("app.js"),"Resuming detects changes from the pause");
+            for(int i=0;i<14;i++){
+                File.WriteAllText(a,new String('x',i+1));
+                cp.Capture();
+            }
+            Verify(cp.Load().History.Count==12,"File change history stays bounded");
+            cp.Save("replacement task",true);
+            Verify(!cp.ContinuePrompt(0).Contains(task),"Replaced task text stays out of future prompts");
+            var different=new Profiles(fake);
+            different.Folder=Directory.CreateDirectory(Path.Combine(fake,"Second project")).FullName;
+            var another=new ProjectLog(different);another.Enable();
+            Verify(new Checkpoints(different,another).Load().Goal=="","Projects cannot inherit each other's task");
+            string store=Path.Combine(p.Root,"progress-"+log.ProjectId()+".bin");
+            File.WriteAllBytes(store,new byte[]{1,65});
+            Verify(Denied(()=>cp.Save("bad",false))&&File.ReadAllBytes(store).Length==2,"Unreadable checkpoint files are not overwritten");
+            File.WriteAllText(Path.Combine(log.DirectoryPath,".orbit-id"),"changed");
+            Verify(Denied(()=>cp.Capture()),"Abort if the folder binding changes");
         }
         static void CheckProjectThread(string fake,Profiles p){
             p.Folder="";

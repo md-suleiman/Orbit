@@ -18,7 +18,7 @@ namespace Orbit {
                 SetProcessDPIAware();
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
                 Application.ThreadException+=delegate(object source,ThreadExceptionEventArgs fault) {
-                    MessageBox.Show(Explain(fault.Exception)+"\r\n\r\nOrbit will close. ChatGPT can stay open.","Orbit 1.1.0",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+                    MessageBox.Show(Explain(fault.Exception)+"\r\n\r\nOrbit will close. ChatGPT can stay open.","Orbit 1.2.0",MessageBoxButtons.OK,MessageBoxIcon.Warning);
                     Application.Exit();
                 };
                 Application.EnableVisualStyles();
@@ -64,7 +64,7 @@ namespace Orbit {
         readonly Stopwatch[] lastStart=new Stopwatch[Profiles.Count];
         string method="No profile launch yet";
         public Desktop(Profiles data){
-            p=data; board=new Board(p);Text="Orbit 1.1.0  |  ChatGPT profiles";
+            p=data; board=new Board(p);Text="Orbit 1.2.0  |  ChatGPT profiles";
             FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
             AutoScaleMode=AutoScaleMode.None;StartPosition=FormStartPosition.CenterScreen;
             DoubleBuffered=true; BackColor=Board.Bg; KeyPreview=true;
@@ -74,8 +74,8 @@ namespace Orbit {
                 factor=Math.Min(g.DpiX/96f,Math.Min((area.Width-40f)/Board.W,(area.Height-95f)/Board.H));
             factor=Math.Max(.60f,factor);
             ClientSize=new Size((int)Math.Ceiling(Board.W*factor),(int)Math.Ceiling(Board.H*factor));
-            Shown+=delegate{Act(11);};
-            FormClosing+=delegate{closing=true;};
+            Shown+=delegate{StartProgressTimer();Act(11);};
+            FormClosing+=delegate{closing=true;progressTimer.Dispose();};
         }
         protected override void OnPaint(PaintEventArgs e){e.Graphics.ScaleTransform(factor,factor);board.Paint(e.Graphics);}
         int Index(Point pt){return board.At(new Point((int)(pt.X/factor),(int)(pt.Y/factor)));}
@@ -215,8 +215,8 @@ namespace Orbit {
                             if(Profiles.Equal(dest,p.Root)||dest.StartsWith(p.Root+"\\",StringComparison.OrdinalIgnoreCase)||
                               p.Root.StartsWith(dest.TrimEnd(new char[]{'\\'})+"\\",StringComparison.OrdinalIgnoreCase))
                                 throw new Notice("Choose a project folder outside Orbit's private profile data.");
-                            p.Folder=dest;p.Save();
-                            Status("Folder selected. Use Copy path to open it in a profile.","Use Project thread for a shared log, or Handoff note for a temporary summary.");
+                            p.Folder=dest;p.Save();RefreshProgress();
+                            Status("Folder selected. Use Copy path to open it in a profile.","Open Continue project to save your task and start automatic checkpoints.");
                         }
                     }
                 }else if(action==9){
@@ -230,6 +230,14 @@ namespace Orbit {
                     if(Details())await Inspect(true,true);
                 }else if(action==13){
                     ProjectThread();
+                }else if(action==14){
+                    if(scanBusy)throw new Notice("Orbit is checking for file changes. Try again in a moment.");
+                    if(RecoveryDialog()){
+                        await Inspect(true,false);
+                        if(!closing&&!board.Warning)Status("Continuation copied. Check the account and project in Codex.",
+                            "Paste in a local chat in this same folder. Review the prompt before sending.");
+                    }
+                    if(!closing)RefreshProgress();
                 }
             }catch(Exception e){
                 if(!closing){
@@ -280,7 +288,7 @@ namespace Orbit {
             int i=p.Selected;
             Live snapshot;live.TryGetValue(i,out snapshot);
             bool def=i==0;
-            string report="Orbit 1.1.0  /  Windows x64\r\nChatGPT version: "+(board.Version==""?"not detected":board.Version)+
+            string report="Orbit 1.2.0  /  Windows x64\r\nChatGPT version: "+(board.Version==""?"not detected":board.Version)+
                 "\r\nSelected slot: "+(i+1)+"\r\nLast launch method: "+method+
                 "\r\n"+(def?"Windows default. No profile override.":"Matching process: "+(live.ContainsKey(i)?"found":"not seen")+
                 "\r\nWindow: "+Live.State(snapshot)+

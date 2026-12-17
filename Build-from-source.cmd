@@ -10,12 +10,12 @@ pushd "%~dp0"
 if errorlevel 1 goto failed
 set "ORBIT_FLAGS=/nologo /langversion:5 /platform:x64 /optimize+ /reference:System.Core.dll /reference:System.Management.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll"
 echo Compiling Orbit diagnostics with .NET Framework...
-"%ORBIT_CSC%" %ORBIT_FLAGS% /target:exe /main:Orbit.Checks /out:"%ORBIT_OUT%\Checks.exe" Checks.cs Profiles.cs Board.cs Windows.cs Desktop.cs ProjectLog.cs ThreadDialog.cs
+"%ORBIT_CSC%" %ORBIT_FLAGS% /target:exe /main:Orbit.Checks /out:"%ORBIT_OUT%\Checks.exe" Checks.cs Profiles.cs Board.cs Windows.cs Desktop.cs ProjectLog.cs ThreadDialog.cs Checkpoints.cs Resume.cs
 if errorlevel 1 goto failedPop
 "%ORBIT_OUT%\Checks.exe"
 if errorlevel 1 goto failedPop
 echo Compiling Orbit...
-"%ORBIT_CSC%" %ORBIT_FLAGS% /target:winexe /win32icon:Orbit.ico /out:"%ORBIT_OUT%\Orbit.exe" Profiles.cs Board.cs Windows.cs Desktop.cs ProjectLog.cs ThreadDialog.cs
+"%ORBIT_CSC%" %ORBIT_FLAGS% /target:winexe /win32icon:Orbit.ico /out:"%ORBIT_OUT%\Orbit.exe" Profiles.cs Board.cs Windows.cs Desktop.cs ProjectLog.cs ThreadDialog.cs Checkpoints.cs Resume.cs
 if errorlevel 1 goto failedPop
 popd
 echo Your local build is "%ORBIT_OUT%\Orbit.exe"
