@@ -13,7 +13,7 @@ namespace Orbit {
         public bool Busy,Warning;
         public int Hover=-1,Focus=-1;
         public HashSet<int> Open=new HashSet<int>(), Background=new HashSet<int>(), Ready=new HashSet<int>();
-        public readonly Rectangle[] Hit=new Rectangle[13];
+        public readonly Rectangle[] Hit=new Rectangle[14];
         public static Color C(string hex){return ColorTranslator.FromHtml("#"+hex);}
         public static readonly Color Bg=C("101318"),Panel=C("191e25"),White=C("f3f5f8"),Soft=C("a7b2c0"),Line=C("303944"),Mint=C("96eed5"),Amber=C("ffd392");
         public static readonly Color[] Accents={C("acc5ff"),Mint,C("e0b7fc"),C("ffb398"),C("f6d990")};
@@ -28,6 +28,7 @@ namespace Orbit {
             Hit[10]=new Rectangle(611,373,175,35);
             Hit[11]=new Rectangle(614,19,91,32);
             Hit[12]=new Rectangle(716,19,96,32);
+            Hit[13]=new Rectangle(644,297,142,32);
         }
         public int At(Point p){for(int i=0;i<Hit.Length;i++)if(Hit[i].Contains(p))return i;return -1;}
         static GraphicsPath Round(Rectangle r,float curve){
@@ -92,7 +93,8 @@ namespace Orbit {
             Button(g,5,Busy?"Working...":Open.Contains(sel)?"Focus window":Background.Contains(sel)?"Reopen window":sel==0?"Open default":"Open profile",true);
             Button(g,6,P.IsChecked(sel,Version)?"Review account":"I checked the account");
             Card(g,new Rectangle(321,284,491,174),Panel,13,Line);
-            Txt(g,"Local project",344,299,350,31,18,White,true);
+            Txt(g,"Local project",344,299,288,31,18,White,true);
+            Button(g,13,"Project thread");
             Txt(g,P.Folder==""?"Choose a folder to use across profiles":P.Folder,344,331,446,28,14,P.Folder==""?Soft:Mint);
             Button(g,8,"Choose folder"); Button(g,9,"Copy path");Button(g,10,"Handoff note");
             Txt(g,"In Codex, press Ctrl+O and paste the folder path.",344,415,449,29,13,Soft);

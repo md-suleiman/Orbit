@@ -13,7 +13,7 @@ namespace Orbit {
     sealed class Profiles {
         public const int Count=5;
         public const string Family="OpenAI.Codex_2p2nqsd0c76g0";
-        public static readonly string[] Defaults={"Account 2","Main account","Account 3","Account 4","Account 5"};
+        public static readonly string[] Defaults={"Main account","Account 2","Account 3","Account 4","Account 5"};
         public readonly string Root;
         public readonly string[] Names=(string[])Defaults.Clone();
         public readonly string[] CheckedOn=new string[Count];

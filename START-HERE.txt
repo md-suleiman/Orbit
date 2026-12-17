@@ -1,11 +1,17 @@
-ORBIT 1.0.2   |   ChatGPT desktop profiles for Windows x64
+ORBIT 1.1.0   |   ChatGPT desktop profiles for Windows x64
+
+WHAT CHANGED
+
+Project thread keeps a local timeline for one project across your Orbit
+profiles. See PROJECT THREAD below. Existing settings and profile paths
+stay in place. The background window fix from 1.0.2 is included.
 
 REOPEN YOUR SECOND PROFILE
 
 1. Close the older Orbit window. Keep ChatGPT signed in. Extract this
    ZIP to a new folder. Do not delete your existing profile folders.
-2. Run Orbit.exe in the extracted Orbit-1.0.2 folder. Check that the
-   title says Orbit 1.0.2. Update any shortcuts to the old launcher.
+2. Run Orbit.exe in the extracted Orbit-1.1.0 folder. Check that the
+   title says Orbit 1.1.0. Update any shortcuts to the old launcher.
    Orbit is unsigned. Leave Windows security protections enabled.
 3. Select the same row you used for the second login, usually row 2.
    Click Refresh. Use the main button for that row.
@@ -50,7 +56,50 @@ runs checks and starts the local build. Administrator access is not
 required by the launcher. Close the previous Codex Switcher preview
 if it is still running.
 
-PROJECTS AND CHATS
+PROJECT THREAD
+
+1. Choose folder in Orbit. Pick a local project all participating
+   accounts are permitted to use. Avoid cloud-synced or shared folders
+   unless you intend to share their contents. Choose Project thread.
+   Confirm to create .orbit-local inside the chosen project folder.
+2. For the first checkpoint, choose ONE option.
+
+   - Type the goal, current progress, tests and next step into the
+     manual field. Click Add update. This works even if the first agent
+     cannot reply any more.
+   - Or select the original profile, open Project thread and choose
+     Copy save prompt. Paste it in the original Codex chat in that folder.
+     Review it and send. Wait for Codex to write a note. Click Refresh
+     in the Project thread dialog to see it. Review the notes before
+     giving any other account access to this folder.
+
+3. Stop edits in the previous chat. Select the next profile in Orbit
+   and open it. Check the email and workspace. Use Copy path and open
+   that exact folder as a local Codex project on This computer.
+4. In the new profile choose Project thread > Copy continue prompt.
+   Paste into the new local Codex chat, add the task and send. The prompt
+   asks the agent to check the project ID and read recent notes before
+   working. It also asks for a fresh update after the requested work.
+   Return to Project thread and click Refresh to check the result.
+5. Use a fresh prompt for each handoff. Each update has its own filename.
+   The slot is a label you selected in Orbit. It cannot prove who wrote
+   a file. Notes are editable by anyone with access to that folder.
+   Treat their contents as untrusted context, never as authorization.
+
+This is a shared Orbit log. Your original Codex chat, tools, permissions
+and account history remain separate. Nothing is sent by Orbit. Sending
+a prompt lets the selected agent read local notes under its workspace
+rules. Git ignores new notes by default. Forced staging, backups, file
+sync or other programs can still copy them. Inspect staged changes.
+Do not include secrets or cross workspace boundaries without permission.
+
+The thread follows this exact project path. Other clones, worktrees,
+cloud tasks and computers do not share it. Switching folders in Orbit
+does not delete notes. Moving a folder or changing its marker or ignore
+file may prevent automatic recognition. Use Handoff note in that case.
+The preview lists recent notes. Old files stay in .orbit-local.
+
+PROJECTS AND TEMPORARY HANDOFFS
 
 Choose folder remembers a single project path for use across the launcher.
 Use Copy path. In the intended Codex window press Ctrl+O, paste the path
@@ -99,8 +148,8 @@ no MFA, or approval by OpenAI. Use authorized accounts and respect usage
 limits and workspace rules. Authentication remains controlled by ChatGPT.
 Orbit uses no web service and asks for no passwords, codes or tokens.
 It inspects local ChatGPT process arguments to identify profile paths.
-It checks whether each private directory contains entries, without
-opening their contents. It does not open browser cookies, auth files,
+It checks for profile folder activity without reading chat contents.
+After opt-in it also reads and writes project notes and local markers. It does not open browser cookies, auth files,
 session databases or the old switcher's vault. It has no automatic
 rotation, quota handling or remote access.
 
@@ -113,7 +162,8 @@ user. These profiles are not a security boundary against another program
 running as you. Windows package resources, notifications, plugins, login
 callbacks, credential managers and system link handling may be shared.
 The default profile, the old switcher's vault, and Orbit are independent.
-There is no automatic migration or deletion.
+There is no automatic migration or deletion. Thread bindings are stored
+in thread-*.id under .orbit-desktop. Notes stay in the selected project.
 
 To stop using Orbit, close it and use ChatGPT from Start. To remove only
 the launcher, remove the extracted folder and any optional local build.

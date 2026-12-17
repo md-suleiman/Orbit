@@ -56,6 +56,7 @@ namespace Orbit {
                 Verify(Windows.Rank(false,false,false,false,1100,700)==0&&Windows.Rank(true,true,false,false,800,500)==0&&Windows.Rank(true,false,true,false,800,500)==0,"Hidden windows, tool windows and owned popups do not count as the profile window");
                 Verify(Windows.Rank(true,false,false,true,0,0)>0&&Windows.Rank(true,false,false,false,1100,700)>Windows.Rank(true,false,false,false,300,250),"Minimized windows can be restored and larger windows take priority");
                 Verify(!Windows.Focus(hidden)&&!Windows.Focus(null),"No focus attempt with an invalid window");
+                CheckProjectThread(fake,again);
                 var board=new Board(again);
                 Verify(board.Hit.All(x=>new Rectangle(0,0,Board.W,Board.H).Contains(x))&&board.Hit.Select((x,i)=>board.At(new Point(x.X+2,x.Y+2))==i).All(x=>x),"All profile, project and handoff targets are reachable");
                 Verify(!board.Hit.Any(x=>board.Hit.Any(y=>x!=y&&x.IntersectsWith(y))),"Hit regions do not overlap");
@@ -68,6 +69,52 @@ namespace Orbit {
                 return 0;
             }catch(Exception e){Console.Error.WriteLine(e.Message);return 1;}
             finally{Directory.Delete(fake,true);}
+        }
+        static void CheckProjectThread(string fake,Profiles p){
+            p.Folder="";
+            Verify(Denied(()=>new ProjectLog(p)),"Thread needs an existing project");
+            p.Folder=p.Home(1);
+            Verify(Denied(()=>new ProjectLog(p)),"No notes in profile storage");
+            p.Folder=fake;
+            Verify(Denied(()=>new ProjectLog(p)),"No notes in the parent of profile storage");
+            p.Folder=Directory.CreateDirectory(Path.Combine(fake,"Example app & docs")).FullName;
+            p.Save();
+            var log=new ProjectLog(p);
+            Verify(!log.Enabled()&&Denied(()=>log.Add("Test",1))&&Denied(()=>log.Prompt(false,1))&&
+                !Directory.Exists(log.DirectoryPath),"No writes before explicit creation");
+            log.Enable();
+            string ignore=Path.Combine(log.DirectoryPath,".gitignore");
+            Verify(log.Enabled()&&log.Preview()==""&&File.ReadAllLines(ignore).Last()=="*","Git ignore rule precedes updates");
+            Verify(Denied(()=>log.Add("",1))&&Denied(()=>log.Add(new string('x',12001),1))&&Denied(()=>log.Add("text",5)),"Invalid updates rejected");
+            log.Add("First update "+(char)0x2605,0);
+            var second=new Profiles(fake);second.Load();second.Selected=1;
+            var same=new ProjectLog(second);
+            same.Enable();
+            Verify(same.Preview().Contains("First update "+(char)0x2605),"Another profile can reopen the same Unicode project log");
+            string save=log.Prompt(false,0),resume=same.Prompt(true,1);
+            string marker=File.ReadAllText(Path.Combine(log.DirectoryPath,".orbit-id"));
+            Verify(save.Contains(marker)&&resume.Contains(marker)&&save.Contains("slot 1")&&resume.Contains("slot 2")&&
+                !resume.Contains("First update")&&!resume.Contains(fake)&&!resume.Contains(p.Names[1]),"Both prompts refer to the right project without disclosing notes, paths or labels");
+            Verify(save!=log.Prompt(false,0)&&resume!=same.Prompt(true,1),"Every prompt allocates a fresh update name");
+            string agent=System.Text.RegularExpressions.Regex.Match(save,@"note-[a-f0-9]{32}\.md").Value;
+            File.WriteAllText(Path.Combine(log.DirectoryPath,agent),"Simulated agent checkpoint");
+            Verify(same.Preview().Contains("Simulated agent checkpoint"),"External agent updates appear on reload");
+            System.Threading.Tasks.Parallel.For(0,10,i=>new ProjectLog(second).Add("Worker "+i,i%5));
+            Verify(Directory.GetFiles(log.DirectoryPath,"note-*.md").Length==12&&
+                Enumerable.Range(0,10).All(i=>same.Preview().Contains("Worker "+i)),"Concurrent updates preserve existing files");
+            File.WriteAllText(Path.Combine(log.DirectoryPath,"unrelated.md"),"unrelated");
+            Verify(!same.Preview().Contains("unrelated"),"Only update files are previewed");
+            second.Folder=Directory.CreateDirectory(Path.Combine(fake,"Other")).FullName;
+            var isolated=new ProjectLog(second);
+            isolated.Enable();
+            Verify(isolated.Preview()==""&&!isolated.Prompt(false,4).Contains(marker),"Each project has its own history and marker");
+            File.WriteAllText(ignore,"modified");
+            Verify(Denied(()=>log.Add("blocked",1))&&Denied(()=>log.Prompt(true,1))&&Denied(()=>log.Preview()),"Reject a modified Git ignore rule");
+            second.Folder=Directory.CreateDirectory(Path.Combine(fake,"Foreign")).FullName;
+            var foreign=new ProjectLog(second);
+            Directory.CreateDirectory(foreign.DirectoryPath);
+            Verify(Denied(()=>foreign.Enable())&&!Directory.EnumerateFileSystemEntries(foreign.DirectoryPath).Any(),"Do not adopt a pre-existing folder");
+            Verify(!File.ReadAllText(p.Settings).Contains("First update"),"Preferences never contain update text");
         }
     }
 }
