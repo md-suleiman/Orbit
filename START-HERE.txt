@@ -1,0 +1,125 @@
+ORBIT 1.0.2   |   ChatGPT desktop profiles for Windows x64
+
+REOPEN YOUR SECOND PROFILE
+
+1. Close the older Orbit window. Keep ChatGPT signed in. Extract this
+   ZIP to a new folder. Do not delete your existing profile folders.
+2. Run Orbit.exe in the extracted Orbit-1.0.2 folder. Check that the
+   title says Orbit 1.0.2. Update any shortcuts to the old launcher.
+   Orbit is unsigned. Leave Windows security protections enabled.
+3. Select the same row you used for the second login, usually row 2.
+   Click Refresh. Use the main button for that row.
+
+   Background only   -> Reopen window
+   Window available  -> Focus window
+   Saved locally or Separate profile -> Open profile
+
+4. Allow about 15 seconds after the request. Check the account and
+   workspace inside the ChatGPT window before opening any project.
+   A profile name is a label you can edit. It cannot verify a login.
+5. If the main account appears instead, stop there without signing out.
+   Click Refresh in Orbit, select row 2 and use Details > Copy report.
+   Mention whether the wrong account opened or no window appeared.
+
+IF NO WINDOW APPEARS
+
+- For Window available, check the ChatGPT taskbar icon and press
+  Win+Tab to look on other desktops.
+- For Background only after reopening, finish active work in all
+  ChatGPT windows. Use Quit from the ChatGPT tray menu if available.
+  This may close other windows too. Refresh in Orbit and try row 2
+  again. Orbit will never force-quit ChatGPT.
+- If the issue continues, use Details > Copy report as described above.
+
+USING THE OTHER PROFILES
+
+Slot 1 opens the normal Windows installation. Slots 2 through 5 have
+stable, separate profile directories. Use Rename to label your rows.
+For a new row, click Open profile. Sign in only through ChatGPT's own
+sign-in flow and complete any requested verification. Use ChatGPT's
+workspace menu for Personal and Business under the same login.
+
+Before adding more profiles, test the first two after a full exit.
+Finish work, quit ChatGPT without signing out, then reopen each row.
+Check the email and workspace in each. ChatGPT controls session expiry.
+In Orbit, the optional account check records your own confirmation for
+this app version. Use Refresh or F5 for a new status check.
+
+The optional Build-from-source.cmd compiles the included code locally,
+runs checks and starts the local build. Administrator access is not
+required by the launcher. Close the previous Codex Switcher preview
+if it is still running.
+
+PROJECTS AND CHATS
+
+Choose folder remembers a single project path for use across the launcher.
+Use Copy path. In the intended Codex window press Ctrl+O, paste the path
+and select the folder. Open the same authorized local folder in each
+profile once. Later you can use the app's recent projects. Avoid editing
+the same files simultaneously. For parallel work use separate Git worktrees.
+
+Existing threads remain under their original profile. Orbit never imports
+them or changes ownership. To continue in a new chat, choose Handoff note.
+Copy request gives you an optional prompt for the original chat. Paste its
+summary into the note, or type your own. Review what can be shared, choose
+Copy note and paste into a new chat in the destination. Keep note stores
+it in memory only until Orbit closes. Clipboard history or sync may retain
+copied text. Nothing is sent automatically. You may always return to the
+original account for the original thread.
+
+IF SOMETHING GOES WRONG
+
+- If the browser signs you in under an unexpected identity, do not sign
+  out of the default session as a troubleshooting step. Close the new
+  window. Check which account is selected by the official browser login
+  flow. If needed, quit other ChatGPT windows while completing setup.
+- If no separate window appeared after package launch, wait until startup
+  finishes. Refresh, then use Details > Direct launch if no matching
+  process is present. This tries the registered executable with the same
+  separate profile folders. Some Store builds deny direct launch.
+- If you see the same login in both profiles unexpectedly, both store
+  checks remain false after opening Codex, an existing account changes,
+  or you need to log in on each restart, stop that trial. Return to your
+  normal ChatGPT shortcut. The installed version may not honor one or
+  more overrides or may share a credential store. A checkmark cannot fix
+  that. Do not keep signing out, reinstalling or swapping login files.
+- Details > Copy report gives a short diagnostic with no account names,
+  paths, commands, credential values or chat text. Share just that report
+  and the exact dialog message if you need troubleshooting help.
+- If ChatGPT updates while running, quit and reopen at a convenient time.
+  Orbit rediscovers the package when refreshing and opening. A new
+  version invalidates your account-check mark. Keep your ordinary app
+  updated. There is no updater in Orbit.
+
+PRIVACY AND LIMITS
+
+This is an independent launcher. Windows Store profile overrides are an
+undocumented workaround. No promise of compatibility, persistent sign-in,
+no MFA, or approval by OpenAI. Use authorized accounts and respect usage
+limits and workspace rules. Authentication remains controlled by ChatGPT.
+Orbit uses no web service and asks for no passwords, codes or tokens.
+It inspects local ChatGPT process arguments to identify profile paths.
+It checks whether each private directory contains entries, without
+opening their contents. It does not open browser cookies, auth files,
+session databases or the old switcher's vault. It has no automatic
+rotation, quota handling or remote access.
+
+Windows user folder: %USERPROFILE%\.orbit-desktop
+preferences.txt stores the labels, folder path, selection and checked
+versions. desk-1 through desk-4 hold the four new app profiles. They can
+contain private sessions and chats written by ChatGPT. Do not sync, share
+or commit this folder. The launcher restricts access to your Windows
+user. These profiles are not a security boundary against another program
+running as you. Windows package resources, notifications, plugins, login
+callbacks, credential managers and system link handling may be shared.
+The default profile, the old switcher's vault, and Orbit are independent.
+There is no automatic migration or deletion.
+
+To stop using Orbit, close it and use ChatGPT from Start. To remove only
+the launcher, remove the extracted folder and any optional local build.
+This preserves your profile data. Do not erase profile folders unless
+you accept the loss of their local conversations and state.
+
+Requires the Windows x64 Store package OpenAI.Codex with ChatGPT.exe,
+Windows PowerShell 5.1, WMI and .NET Framework 4.8. See VERIFICATION.md
+for the scope of the checks and implementation references.

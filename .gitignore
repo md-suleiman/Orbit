@@ -1,0 +1,19 @@
+# Local settings and profile data
+.orbit-desktop/
+.orbit-local/
+.codex/
+.env
+.env.*
+auth.json
+preferences.txt
+*.sqlite*
+*.jsonl
+
+# Build products
+*.exe
+*.pdb
+*.zip
+bin/
+obj/
+.vs/
+*.user
