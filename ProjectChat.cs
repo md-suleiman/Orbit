@@ -135,7 +135,8 @@ namespace Orbit {
                     int slot=choose.SelectedIndex;
                     running=true;approved=false;active=new CancellationTokenSource();controls();
                     var token=active.Token;status.ForeColor=Board.Mint;
-                    try{
+                    CodexBridge rpc=null;
+                    Func<Task> runTurn=async delegate{
                         await StopPoll();token.ThrowIfCancellationRequested();
                         status.Text="Saving the task and checking the current files…";
                         if(state.Goal=="")state=await Task.Run(()=>tracker.Save(question,true));
@@ -146,8 +147,8 @@ namespace Orbit {
                         string exe=await Executable();string home=CodexBridge.Home(p,slot);
                         if(!Directory.Exists(home))throw new Notice("Connect this profile first using Settings › Save + connect.");
                         if(slot>0)Profiles.NotLink(p.Slot(slot));
-                        var rpc=new CodexBridge(exe,home);
-                        try{
+                        rpc=new CodexBridge(exe,home);
+                        {
                             var snapshot=await rpc.Inspect(token);Record(slot,snapshot);
                             if(snapshot.Email=="")throw new Notice("Codex did not return an identifiable ChatGPT login. Use Settings › Save + connect.");
                             if(snapshot.Blocked)throw new Notice("Usage is restricted for this account. Wait for availability or choose an authorized workspace.");
@@ -164,17 +165,21 @@ namespace Orbit {
                                 f.BeginInvoke(new Action(delegate{if(running&&approved)render("Codex    /    Working…\r\n"+delta);}));
                             },text=>f.Invoke(new Action(delegate{chat.Add("Codex",text,slot);render("");})));
                             lastStatus="Completed. Ask a follow-up or select another profile to continue.";
-                        }finally{await Task.Run(()=>rpc.Dispose());}
-                    }catch(Exception e){
-                        lastStatus=e is OperationCanceledException?"Stopped. Check the project files before continuing.":Program.Explain(e);
-                        if(approved)try{chat.Add("Orbit",lastStatus,slot);}catch{lastStatus+=" Chat checkpoint unavailable.";}
-                        problem(lastStatus);
-                    }finally{
+                        }
+                    };
+                    try{
+                        try{await runTurn();}
+                        catch(Exception e){
+                            lastStatus=e is OperationCanceledException?"Stopped. Check the project files before continuing.":Program.Explain(e);
+                            if(approved)try{chat.Add("Orbit",lastStatus,slot);}catch{lastStatus+=" Chat checkpoint unavailable.";}
+                            problem(lastStatus);
+                        }
+                        if(rpc!=null)await Task.Run(()=>rpc.Dispose());
                         if(approved){
                             try{state=await Task.Run(()=>tracker.Capture());}catch{lastStatus+=" Scan unavailable.";}
                             status.Text=lastStatus;
-
                         }
+                    }finally{
                         active.Dispose();active=null;approved=running=false;controls();render("");if(lastStatus.StartsWith("Usage limit",StringComparison.Ordinal))choose.Focus();else draft.Focus();
                     }
                 };
