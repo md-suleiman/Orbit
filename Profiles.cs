@@ -40,7 +40,12 @@ namespace Orbit {
             if((a&FileAttributes.ReparsePoint)!=0||(a&FileAttributes.Directory)==0)
                 throw new Notice("A profile directory is linked or invalid. No launch was attempted.");
         }
-        public void Initialize(){
+        internal static bool Repairable(string account,FileSystemRights rights,bool inherited){
+            const FileSystemRights allowed=FileSystemRights.ReadAndExecute|FileSystemRights.Synchronize;
+            return !inherited&&Profiles.Equal(account,Environment.MachineName+@"\CodexSandboxUsers")&&
+                (rights&~allowed)==0 && (rights&FileSystemRights.ReadData)!=0;
+        }
+        public void Initialize(Func<bool> consent=null){
             if(new DriveInfo(Path.GetPathRoot(Root)).DriveType!=DriveType.Fixed)
                 throw new Notice("Orbit requires a local Windows user folder.");
             for(DirectoryInfo d=Directory.GetParent(Root);d!=null;d=d.Parent)NotLink(d.FullName);
@@ -58,9 +63,25 @@ namespace Orbit {
                 DirectorySecurity access=Directory.GetAccessControl(Root);
                 if(!sid.Equals(access.GetOwner(typeof(SecurityIdentifier)))||!access.AreAccessRulesProtected)
                     throw new Notice("The Orbit folder needs to be private and owned by your Windows user.");
-                foreach(FileSystemAccessRule rule in access.GetAccessRules(true,true,typeof(SecurityIdentifier))){
-                    if(rule.AccessControlType==AccessControlType.Allow && !rule.IdentityReference.Equals(sid))
-                        throw new Notice("The Orbit folder is shared with another identity. Check its privacy settings.");
+                var extra=access.GetAccessRules(true,true,typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>()
+                    .Where(rule=>rule.AccessControlType==AccessControlType.Allow&&!rule.IdentityReference.Equals(sid)).ToArray();
+                if(extra.Length!=0){
+                    const string error="Orbit found an extra Windows permission on .orbit-desktop. Review its Security tab. No profiles were deleted.";
+                    foreach(var rule in extra){
+                        string name;
+                        try{name=rule.IdentityReference.Translate(typeof(NTAccount)).Value;}
+                        catch(IdentityNotMappedException){throw new Notice(error);}
+                        if(!Repairable(name,rule.FileSystemRights,rule.IsInherited))throw new Notice(error);
+                    }
+                    if(consent==null)throw new Notice(error);
+                    if(!consent())throw new OperationCanceledException();
+                    NotLink(Root);
+                    var now=Directory.GetAccessControl(Root);
+                    if(!now.GetSecurityDescriptorBinaryForm().SequenceEqual(access.GetSecurityDescriptorBinaryForm()))
+                        throw new Notice("Permissions changed. Restart Orbit to check again.");
+                    foreach(var rule in extra)now.RemoveAccessRuleSpecific(rule);
+                    Directory.SetAccessControl(Root,now);
+                    Initialize();return;
                 }
             }
             Load();

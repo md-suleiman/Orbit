@@ -8,8 +8,8 @@ using System.Reflection;
 [assembly: AssemblyTitle("Orbit")]
 [assembly: AssemblyProduct("Orbit")]
 [assembly: AssemblyDescription("Windows launcher and project checkpoints for local Codex work")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]
 
 namespace Orbit {
     sealed partial class Desktop {
@@ -24,7 +24,7 @@ namespace Orbit {
         async void RefreshProgress(){
             if(closing||scanBusy)return;
             board.Tracking=false;
-            board.ScanStatus="Save your task to resume work after an interruption.";
+            board.ScanStatus="Project chat keeps a local conversation for all five profiles.";
             string folder=p.Folder;
             if(String.IsNullOrEmpty(folder)){Invalidate();return;}
             scanBusy=true;
@@ -41,7 +41,7 @@ namespace Orbit {
                     board.ScanStatus=result.Summary+"   /   Task saved";
                 }
             }catch(Exception){
-                if(!closing&&folder==p.Folder)board.ScanStatus="Scan unavailable. Check the folder in Continue project.";
+                if(!closing&&folder==p.Folder)board.ScanStatus="Scan unavailable. Check the folder in Desktop handoff.";
             }finally{
                 scanBusy=false;
                 if(!closing){
@@ -64,7 +64,7 @@ namespace Orbit {
             var tracker=new Checkpoints(p,log);
             var state=tracker.Load();
             int slot=p.Selected;
-            using(var f=Dialog("Orbit  |  Continue project",784,624)){
+            using(var f=Dialog("Orbit  |  Desktop handoff",784,624)){
                 Caption(f,"CONTINUE PROJECT     /     PROFILE "+(slot+1)+"     /     "+p.Names[slot],22,10,739,28,Board.Mint);
                 Caption(f,p.Folder,22,38,739,23,Board.Soft);
                 Caption(f,"Original task",22,76,315,22,Board.White);

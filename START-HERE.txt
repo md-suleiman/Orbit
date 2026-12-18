@@ -1,99 +1,74 @@
-ORBIT 1.2.0    /    WINDOWS x64
+ORBIT 2.0.0    /    WINDOWS x64    /    PREVIEW
 
-UPGRADE
+UPGRADE FROM 1.2
+1. Quit the old Orbit window. Keep your existing profile folders.
+2. Extract this whole ZIP into a new folder. Open Orbit.exe normally.
+   No administrator access is needed. The EXE is unsigned. Keep Windows
+   security enabled. If you prefer, inspect the source and run
+   Build-from-source.cmd to run tests and create a local build.
+3. If Orbit asks to remove a local CodexSandboxUsers read grant, finish
+   your tasks before agreeing. This affects the private Orbit folder.
+   It leaves unrelated grants alone. Decline to exit without changing it.
+4. Start with Separate windows. Use profiles 1 to 5 as before.
+   Always check the account and the workspace in the official app.
 
-Close the old Orbit window. Keep ChatGPT signed in. Extract the entire
-ZIP to a new folder. Run Orbit.exe if included, or review the source and
-run Build-from-source.cmd. Update old shortcuts. No profile migration is
-needed. The executable is unsigned. Keep Windows security enabled.
+USAGE AND PROJECT CHAT
+Open Settings. Enable the five-minute usage check, then Save. Use Refresh.
+A dash means no current reading. An optional date you enter is a reminder.
+Orbit tries the Codex program packaged with the Windows ChatGPT app.
+If it cannot find one, use the CLI guide in Settings, install the official
+Codex CLI, and Browse to the real Windows codex.exe. Do not pick a script,
+a launcher from a project or an unknown binary. Reselect after updates.
+Choose Save + connect only if the profile needs a Codex login. It runs
+the official browser sign-in. This may change the active Codex login.
+A signed-in desktop window alone does not guarantee the CLI is connected.
 
-ALREADY INTERRUPTED?
+ONE CONVERSATION FOR YOUR PROJECT
+1. Choose New project. Give it a name and select a trusted parent folder.
+   Or select Open folder for an existing project, then Project chat.
+2. Pick a profile in the top right. Type your request once and select
+   Review & send. Read the account, workspace and full prompt. Only
+   send projects and history you may share with the destination account.
+3. When work stops, leave the files in place. Wait for a running agent to
+   stop before switching. Select another authorized profile in that same
+   chat, choose Continue, review the context and send.
+4. Later, choose Recent, select the project and open Project chat.
+   Files, the original task, chat and checkpoints stay on this PC.
 
-1. Finish or pause any remaining work in the previous chat. Open Orbit.
-2. Select the profile you plan to use. Click Choose folder and select
-   the exact project directory where the first agent worked.
-3. Click Continue project. Read the storage notice. Only enable it if
-   the project and notes can be shared with all participating accounts.
-4. Paste the original request. You do not need to know where work stopped.
-5. Click Preview prompt. Check the text and click Copy and open.
-6. Verify the email and workspace in ChatGPT. In Codex, open that exact
-   local folder on This computer. Paste the prompt, review and send.
-   If you copy the folder path first, copy the prompt again using
-   Continue project > Preview prompt > Copy only.
+A message in Project chat uses your Codex allowance. The selected Codex
+session receives the task, recent chat and file observations, and can
+inspect and edit the folder. Orbit requests a workspace-write sandbox.
+It does not auto-approve external requests, rotate accounts, spend reset
+credits or forward a conversation when a limit is reached. Review any
+unfinished side effects and background processes after stopping.
 
-For your next handoff, choose the next profile and use Continue project.
-Orbit remembers the task for this folder. A profile change never starts
-work automatically. The app cannot send messages or select a folder in
-the other chat for you.
+IF YOUR WORK IS ALREADY IN CHATGPT
+Open that same project folder in Orbit. Choose Desktop handoff, paste
+the original request, click Preview prompt and then Copy and open.
+In the destination ChatGPT window check the account, open that exact
+project in Codex, paste into a new chat, review and send. You do not
+need to know where the previous agent stopped. The prompt tells Codex
+to inspect existing edits and tests. Orbit cannot merge private ChatGPT
+threads or see unsent text. Notes are optional. Path copies the folder.
 
-STARTING FRESH
+TWO LAUNCH MODES
+Separate windows is recommended. Profile 1 is the normal Windows app.
+Profiles 2 to 5 have their own requested desktop and Codex folders.
 
-Follow the same steps before your first agent starts. Save task stores
-the prompt without starting a chat. Preview prompt saves the task and
-shows the instructions. A new request replaces the saved request for
-that folder after confirmation. Old file observations and notes remain.
+Switch login is experimental. The toggle alone changes no credentials.
+Select Manage saved logins. Quit ChatGPT, Codex and editors before saving
+a sign-in. Save your own current sign-in with its workspace label. Sign
+in normally to another account, quit and save that one too. Select a
+saved login and Switch. Verify the account AND workspace in the official
+app before using I verified the login. If the app asks for a login or
+shows the wrong account, quit it and select Restore previous. Do not
+confirm a failed switch. Use Separate windows if that happens.
+The file switch affects all clients using the default Codex login.
+The other Orbit windows keep their own folders. In Project chat use
+profile 1 for the default login. Switch login cannot replace an operating
+system keyring or browser cookies. A saved sign-in can expire.
 
-With tracking enabled, Orbit checks names, sizes and modification times
-about every 20 seconds while the main window is idle. Leave Orbit open
-for regular scans. After reopening, the next scan compares the saved
-index against current files. It cannot reconstruct every edit made
-while closed or detect every change with an identical size and time.
-Uncheck tracking and click Save task to pause. The previous index stays
-on disk. If a scan fails you can preview with earlier observations.
-
-The prompt asks agents to write fresh notes after milestones and tests.
-An interrupted agent might never write a note. The next agent can use
-the original instructions and current files. Review its work. Orbit
-does not back up your code or replay a private chat.
-
-OTHER CONTROLS
-
-Project thread   View or add shared notes. Refresh after agent updates.
-Handoff note     Keep a short temporary note in memory until Orbit closes.
-Copy path        Copy the project location. This replaces the clipboard.
-Refresh / F5     Recheck the installed package and profile windows.
-Details          Copy a report without account names or project contents.
-F2               Rename the selected profile label.
-1 to 5 / Enter   Select and open a profile. Tab moves between controls.
-
-PROFILE SETUP
-
-Slot 1 uses the normal Windows ChatGPT installation. The other four
-slots request separate app directories. Labels are yours to edit.
-Confirm the account and workspace inside ChatGPT. Sign in only through
-ChatGPT and complete any verification it requests. Use the workspace
-menu for Personal and Business under the same login.
-
-If a window is missing, use Refresh. Reopen window asks for a window
-when a profile is in the background. Focus window restores an existing
-window. Allow about 15 seconds. Check Win+Tab and the taskbar. If needed,
-save active work and use Quit from ChatGPT's tray menu before retrying.
-Details > Direct launch is available when package activation fails.
-Do not force-close an active agent.
-
-If the wrong email or history appears, stop using that window. Do not
-send a prompt there or try to fix it by swapping login files. Use the
-official ChatGPT app to verify your account. Profile isolation and
-login persistence depend on ChatGPT and may change with an update.
-
-PRIVATE DATA
-
-%USERPROFILE%\.orbit-desktop contains settings, additional profiles
-and saved checkpoints. Keep this folder private. Orbit stores the task
-and index in a local binary file under your Windows profile. The file
-is not encrypted by Orbit. Do not store passwords or private details.
-
-The project folder .orbit-local contains the shared notes and a project
-marker. Anyone with folder access can read or change the notes. Review
-them before sharing. Git ignores new notes by default, but forced adds,
-backups, sync and other tools may still copy them. Clipboard history can
-retain prompts. Use only folders approved for all participants.
-
-If a project moves or the marker is changed, Orbit may decline to reuse
-it. Your existing notes remain on disk. Do not delete them to repair
-an error. Use Handoff note if sharing a folder is unsuitable.
-
-To stop using Orbit, close it and open ChatGPT from Start. Removing the
-extracted app leaves its data and project notes in place.
-
-See README.md and VERIFICATION.md for platform and testing details.
+PRIVACY
+Keep .orbit-desktop, .codex and the sign-in vault private. Do not upload
+them or paste their contents into a support chat. Keep secrets out of
+messages and notes. Read README.md for the storage paths and limits.

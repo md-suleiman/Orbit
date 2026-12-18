@@ -1,49 +1,56 @@
 # Orbit
 
-A Windows launcher for five ChatGPT profiles. Save the task once and pick it up in another local Codex chat, even if the previous agent stopped mid-edit.
+A Windows launcher for five ChatGPT profiles and a shared, local Codex project chat.
 
-![Orbit 1.2 launcher showing example profiles, a local project and the checkpoint panel](Orbit-preview.png)
+![Orbit 2.0 with five sample profiles, usage windows and a shared project](Orbit-preview.png)
 
-*Preview rendered from the Windows launcher with sample data.*
+*Dashboard rendered with example data. This is an independent, unsigned Windows preview.*
 
-## Pick up interrupted work
+[Get the Windows build](https://github.com/md-suleiman/Orbit/releases) · [First run and recovery](START-HERE.txt) · [Tests and limitations](VERIFICATION.md)
 
-1. Open **Choose folder** and select the same checkout the previous agent edited. Select an authorized profile.
-2. Click **Continue project**. On first use, review the local storage notice. Paste your original request under **Original task**. A progress note is optional.
-3. Choose **Preview prompt**. Check the task, recent file names and instructions. **Copy and open** copies the prompt and asks ChatGPT to open or focus that profile. **Copy only** leaves the current window alone.
-4. In Codex, confirm the email and workspace, then open the same local folder. Paste into a new chat, review and send.
+## Start a project
 
-The prompt asks the agent to verify the folder, inspect the working tree and available tests, preserve existing edits and continue unfinished requirements. Each handoff needs a new paste and send. Finish or pause other agents editing the same files first.
+1. Extract the whole release ZIP and open **Orbit.exe** as your regular Windows user. Upgrading from 1.2 preserves existing profile directories and project checkpoints.
+2. Choose **Separate windows**. Set up each authorized profile in ChatGPT. Profile 1 opens the Windows default. Profiles 2–5 request their own app data and Codex folders.
+3. Open **Settings** to enable usage checks. For chat and usage, Orbit looks for the official native Codex executable inside the Store package. If needed, install the [official CLI](https://developers.openai.com/codex/cli/) and select its native `codex.exe` using **Browse**. Orbit remembers the path and file hash. Reselect a manually configured executable after an update.
+4. Choose **New project** or **Open folder → Project chat**. Select a profile, type your goal, and click **Review & send**. Check the actual destination and prompt before sending. Use **Save + connect** in Settings if that Codex profile needs a browser login.
+5. If a turn stops, wait for previous work to finish. Pick another authorized profile in the same chat and select **Continue**. Confirm the destination before sending. Use **Recent** to return later.
 
-For a new project, follow the same steps before starting. **Save task** stores the task without opening a chat. Orbit can remember a different task for each project folder.
+## Pick the right workflow
 
-## What a checkpoint records
+| What you want | Control | What happens |
+| --- | --- | --- |
+| Multiple independent desktop windows | Separate windows | Launch or focus a named desktop profile. Select Personal or Business in ChatGPT. |
+| One default Codex sign-in at a time | Switch login → Manage saved logins | Opt in to saving and replacing a compatible default Codex login, with a pending recovery copy. |
+| Continue work in one conversation | Project chat | Orbit records messages locally and gives the selected Codex profile a reviewed prompt in the same folder. |
+| Resume work from an existing ChatGPT conversation | Desktop handoff | Paste the original task once. Review and copy a prompt for a new desktop chat in the same project folder. |
+| Save a milestone or add context from another window | Notes | Append a project-local note or ask the desktop agent to write one. |
+| Check limits | Settings → usage checks | Enable five-minute updates and a configurable low-usage tray notification. Refresh requests an immediate check. |
 
-| Source | What you can recover |
-| --- | --- |
-| Saved task | Your original instructions, including constraints |
-| Orbit scan | A list of added, edited and removed file names based on size and modification time |
-| Agent notes | Milestones, pending work, files, build and test outcomes, and the proposed next action when the agent writes them |
-| Current working tree | The code that is actually on disk, including uncommitted work |
+### What transfers between accounts?
 
-With tracking enabled, Orbit checks the selected folder about every 20 seconds while the main window is idle, and again on reopening or preview. The initial scan establishes a baseline. If you start after an interruption, the agent can still inspect the working tree. Scanning skips common dependency, build, credential and internal directories. The last 12 events are retained, with up to 40 paths per event. Names may be sensitive. Review the prompt before sharing it.
+Only work you deliberately share. Project chat uses a new ephemeral Codex turn for each request. Orbit sends your original task, a bounded excerpt of recent conversation (about 24,000 characters), file observations and the current instruction. The full Orbit timeline stays on this PC. Review the text before sending. The agent can read and edit the selected project and is asked to check actual changes, run appropriate tests and leave progress notes. The sandbox can allow reads outside the working directory. Orbit declines unsupported external approval requests. No automatic account rotation, background resubmission or reset redemption.
 
-A checkpoint cannot restore deleted source files, unsaved edits, hidden reasoning or private conversations. Back up important work separately. File changes do not establish that a task passed its tests. The agent must follow the prompt and have write access to leave milestone notes.
+Native ChatGPT history, private messages, unsent drafts and hidden reasoning are outside the shared timeline. If work began in another app, bring the original request or a summary. File changes cannot establish whether a task is complete. Projects may be subject to workspace restrictions. Only use accounts and data you are authorized to use together.
 
-## Install from source
+### Usage and subscriptions
 
-Requires Windows x64, .NET Framework 4.8, Windows PowerShell 5.1, WMI and the OpenAI.Codex Store package with ChatGPT.exe.
+The optional monitor asks each configured local Codex app server for its active account and rate limits. Meters show the remaining percentage for five-hour and weekly windows when reported. Reset times are local. Unknown, expired and missing windows show a dash. Plan, workspace name, available reset count and usage restrictions depend on server support. No billing endpoint is used. Enter a renewal date yourself for each slot if desired. Orbit shows reminders at launch and when saving settings for dates within three days. Windows notification settings may suppress alerts.
 
-1. Download or clone this repository. Extract the whole folder and review the source.
-2. Close older Orbit windows. Run **Build-from-source.cmd**. It uses the Windows .NET Framework compiler, runs the checks, builds under your local application data and launches the result. No administrator access or package restore is required by Orbit.
-3. Slot 1 uses normal Windows activation. Slots 2 through 5 request separate desktop and Codex storage. Use the official ChatGPT sign-in and its workspace menu. Check the account after every launch, especially after app updates.
-4. Use **Refresh** and **Details** to diagnose launch issues. **Focus window** restores an existing window. **Reopen window** requests one for a background process.
+Minimize to hide Orbit in the system tray. Double-click its icon to restore it, or right-click for profiles, project chat and usage. Closing Orbit exits it. Press 1–5 to select profiles, F2 to rename or F5 to refresh.
 
-## Privacy and limits
+### Switch login is experimental
 
-- Orbit is independent, experimental software. App updates can affect profile overrides. A profile label or process match cannot verify the signed-in user. If the wrong account or chat history appears, stop using that window and check your account in the official app.
-- Settings, saved tasks, indexes and additional app profiles live in `%USERPROFILE%\.orbit-desktop`. Keep the directory private. The launcher does not read chat transcripts, copy credentials, rotate accounts, send prompts or make network requests. ChatGPT handles authentication and agent processing.
-- **Continue project** and **Project thread** opt into a project-local `.orbit-local` folder. Its plain-text notes can be read or changed by anyone with folder access. A nested Git ignore rule excludes new notes from normal staging. Forced adds, backups, sync and other software can still copy them. Clipboard history may retain prompts.
-- Only use accounts and projects you are authorized to access. Follow usage limits and organization policies. Each chat retains its own account, permissions and native history. Use separate Git worktrees for parallel edits. Each worktree has its own checkpoints.
+This optional mode is separate from window profiles. It changes the default file-backed Codex sign-in only after explicit action. It may affect other Codex clients sharing that login. It cannot control the desktop browser session, keyring, MFA, enterprise rules or token validity. Some desktop versions may show the old account or a login screen. **Verify the account and workspace before sharing anything.** Follow [the recovery steps](START-HERE.txt) if switching fails. A saved login may require a fresh official sign-in. Keep the app closed during a switch. Orbit checks for conflicting processes and never kills the user's ChatGPT or editor processes.
 
-See [the quick guide](START-HERE.txt) and [verification notes](VERIFICATION.md).
+### Local data and security
+
+- `%USERPROFILE%\.orbit-desktop` holds settings, additional desktop and Codex profiles, project bindings, saved tasks and metadata indexes. Project chat records use Windows current-user data protection. Labels, settings, original tasks and file indexes are local plaintext. Apps running under your Windows account can access your data.
+- A startup privacy prompt can remove a specific local CodexSandboxUsers read grant on the root with consent. It does not grant wider access or disable the Codex sandbox. The grant can return. Other unexpected allow entries still block startup. This is a root check, not an audit of every child.
+- The optional sign-in vault uses Windows current-user encryption at `%LOCALAPPDATA%\CodexSwitcher\vault.bin`. It recognizes earlier compatible preview entries. The active file is `%USERPROFILE%\.codex\auth.json`. Treat both as secrets. Forgetting an entry does not revoke the session.
+- Project notes in `.orbit-local` are readable by anyone with folder access. A Git ignore file protects ordinary new additions. Forced staging, sync, backups or clipboard history can still expose data. Keep secrets out of your prompts and notes.
+- The optional file scan checks names, sizes and modification times about every 20 seconds while the dashboard is idle. It skips common generated or sensitive names, keeps 12 change events and records at most 40 names per event. Project chat checks at turn boundaries. These are checkpoints, not backups.
+
+## Build
+
+Windows x64, .NET Framework 4.8, Windows PowerShell 5.1 and WMI. Profile launching targets the OpenAI.Codex Store package containing ChatGPT.exe. Use **Build-from-source.cmd** for a local build with synthetic tests. Pass `--test-only` to build without launching. No third-party switcher or package restore is required. The official Codex CLI is a separate dependency for usage and in-app chat.

@@ -1,39 +1,34 @@
-# Orbit 1.2.0 verification
+# Orbit 2.0.0 preview verification
 
-## What was tested
+The release targets Windows x64 and .NET Framework 4.8. I compiled the application and test programs with Mono against Microsoft's .NET Framework 4.8 reference assemblies. Compiler warnings are treated as errors. The executable is unsigned.
 
-The release candidate and test executable were compiled with Mono's C# compiler in a Linux workspace using the Microsoft .NET Framework 4.8 reference assemblies. Both target x64. Compiler warnings were treated as errors. The application is unsigned.
+## Tested here
 
-All 65 checks in Checks.cs passed under Mono. The suite uses temporary projects and synthetic process and window data. It does not require an OpenAI login.
-
-| Area | Coverage |
+| Check | Result |
 | --- | --- |
-| Profiles | Storage paths, quoted arguments, child environment, labels, settings, version checks and helper validation |
-| Windows | Decisions for background processes, hidden windows, minimized windows, focus failures and repeated launch requests |
-| Local notes | Explicit opt-in, project binding, Unicode, note isolation, ten concurrent writes, ignore rule and marker changes |
-| Checkpoints | Missing notes, recovery after reopening, a different profile, stale notes, add/edit/delete detection, excluded names, pause and resume, bounded history, corrupt data and project separation |
-| UI | Main board rendering, profile selection, keyboard targets and control geometry |
+| Launcher, project and usage tests | 95 passed under Mono |
+| Sign-in manager tests | 27 passed using synthetic accounts and an in-memory host |
+| Additional stdio integration tests | Six simulated runs passed for a completed turn, a usage limit, an incorrect profile folder, a wrong working directory, an unsafe sandbox response and cancellation |
+| Official Codex app server | Initialized against an empty temporary home and confirmed that missing sign-in was reported. No real user credentials or model requests were used. |
+| Dashboard | Rendered offscreen with sample data and checked control geometry at all five profile selections |
 
-A separate test started the checkpoint engine in one process and recovered it in a second process using a temporary Git checkout. The fixture included staged and unstaged changes, an untracked file, a new file, an edit, a deletion, an excluded key file, a directory link and a simulated agent note. The index and working tree remained intact. Ordinary Git staging excluded the local note directory.
+Checks include permission filtering, profile routing, ambiguous processes, encrypted conversation round trips, project separation, user and assistant messages across restarts, missing and expired rate limits, interruption recovery, changed markers, external notes, settings and view geometry. The CLI protocol was checked against the schema emitted by Codex CLI 0.172.0-alpha.2. Other client versions can change behavior.
 
-The README preview comes from an offscreen render of the application board with sample labels. It contains no real project or account data.
+## Windows checks still needed
 
-## What still requires Windows
+This build has not run on a Windows PC. The GUI dialogs, system tray, signed-in usage, live model turns, Windows data protection and ACL changes, Store app activation and sign-in restoration need a real Windows test. An attempted live thread initialization in an empty test environment stopped at the host's sandbox boundary. Only simulated turns were completed here. The optional credential switch can still result in the wrong workspace or a login screen. Keep the separate window method as your default until you have verified a round trip. Neither the official desktop app nor its account-scoped conversations are modified to force a shared thread.
 
-The tests did not run on a Windows PC. They do not validate the full dialogs, native focus, clipboard, Windows permissions, the local Microsoft compiler script, Store activation, successful sign-in or isolation after a restart. The Windows branch of the suite also checks initialization of the private storage directory. Actual agent compliance with checkpoint instructions is not guaranteed.
+To run the bundled checks locally use `Build-from-source.cmd --test-only`. This includes three Windows checks for the current user's data protection and synthetic file/vault replacement. It never uses a real login in the test suite. The command compiles the production executable separately without the test fixture host.
 
-To test with non-sensitive data, create an empty local project and save a sample task. Add one file, wait for a scan, close Orbit, edit the file and reopen Orbit. Select another profile and inspect the preview. Verify that the task and the changed file appear even if the first agent did not leave a note. Check the email and workspace before sending anything.
+## Suggested smoke test
 
-## How it works
-
-Slot 1 uses normal Windows app activation. Slots 2 through 5 use stable per-profile folders. A fixed Windows PowerShell script discovers the installed package. Orbit verifies its package identity and version, then passes CODEX_HOME, CODEX_SQLITE_HOME, CODEX_ELECTRON_USER_DATA_PATH and a Chromium profile argument to the child process. The optional direct route uses the same overrides. These are experimental desktop overrides. They cannot guarantee separate cookies, credentials, callbacks or native history.
-
-Window detection checks session, installed executable, profile arguments and visible top-level windows. No ChatGPT process is killed. The launcher can stop its own PowerShell helper on timeout.
-
-Project tracking uses file metadata. It does not invoke Git or run project scripts. Scans stop on oversized projects or time limits. A failed scan leaves the previous index in place. The clipboard prompt asks the selected agent to check the local marker and inspect the actual project. The marker reduces folder mistakes and does not confer access. Treat files, notes and paths as untrusted data.
+1. Use a disposable empty project, select an authorized account and enable usage. Check the actual workspace in the review screen.
+2. Ask Project chat to create a file called `sample.txt` containing one short line. This uses ordinary Codex usage. Verify the file on disk.
+3. Close and reopen Orbit, select the same project, and choose a different authorized profile in Project chat. Ask it to add a second line. Check the preview includes the first request and the account you intended. Confirm the two lines are present. Do not use confidential work for this test.
+4. Confirm tray restore, notifications, saved settings and handoff prompts. Never send credentials, vault contents or private chats in a bug report.
 
 ## References
 
-- [Codex storage settings](https://learn.chatgpt.com/docs/config-file/environment-variables), [local environments](https://learn.chatgpt.com/docs/environments/modes) and [Git worktrees](https://learn.chatgpt.com/docs/environments/git-worktrees)
-- [Microsoft package activation](https://learn.microsoft.com/en-us/powershell/module/appx/invoke-commandindesktoppackage), [window enumeration](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-enumwindows) and [foreground focus](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow)
-- Earlier design research included [chatgpt-switcher](https://github.com/trevor-west/chatgpt-switcher), [Codex-Profile-Launcher](https://github.com/phoem/Codex-Profile-Launcher) and a [community discussion of Windows Store profiles](https://community.openai.com/t/running-multiple-isolated-codex-desktop-profiles-on-windows-store-msix/1400772). Orbit uses its own C# implementation and does not bundle another switcher's executables or scripts.
+- [Codex app-server protocol](https://developers.openai.com/codex/app-server/) and [authentication](https://developers.openai.com/codex/auth/)
+- [Windows desktop package activation](https://learn.microsoft.com/en-us/powershell/module/appx/invoke-commandindesktoppackage)
+- Earlier profile research included [chatgpt-switcher](https://github.com/trevor-west/chatgpt-switcher), [Codex-Profile-Launcher](https://github.com/phoem/Codex-Profile-Launcher) and the [MSIX profile discussion](https://community.openai.com/t/running-multiple-isolated-codex-desktop-profiles-on-windows-store-msix/1400772). The [Codex Account Switcher feature description](https://github.com/liuzhao1225/codex-account-switcher) informed the usage and tray goals. The optional file switcher comes from our earlier local Windows prototype. The build does not download or bundle another switcher's executable or scripts.

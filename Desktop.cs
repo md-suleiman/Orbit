@@ -18,7 +18,7 @@ namespace Orbit {
                 SetProcessDPIAware();
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
                 Application.ThreadException+=delegate(object source,ThreadExceptionEventArgs fault) {
-                    MessageBox.Show(Explain(fault.Exception)+"\r\n\r\nOrbit will close. ChatGPT can stay open.","Orbit 1.2.0",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+                    MessageBox.Show(Explain(fault.Exception)+"\r\n\r\nOrbit will close. ChatGPT can stay open.","Orbit 2.0.0",MessageBoxButtons.OK,MessageBoxIcon.Warning);
                     Application.Exit();
                 };
                 Application.EnableVisualStyles();
@@ -32,16 +32,21 @@ namespace Orbit {
                         throw new Notice("The Orbit launcher is already running. Use Alt+Tab to find Orbit, or close the earlier Orbit version. This message does not refer to a ChatGPT account.");
                     }
                     try{
-                        profile.Initialize();
+                        profile.Initialize(OfferRepair);
                         using(var form=new Desktop(profile))Application.Run(form);
                     }finally{gate.ReleaseMutex();}
                 }
                 return 0;
-            } catch(Exception e){
+            } catch(OperationCanceledException){return 0;} catch(Exception e){
                 MessageBox.Show(Explain(e),"Orbit",MessageBoxButtons.OK,MessageBoxIcon.Warning);return 1;
             }
         }
+        static bool OfferRepair(){
+            return MessageBox.Show("Codex added read access to Orbit’s private folder for the local CodexSandboxUsers group. Remove just this read permission and recheck?\r\n\r\nThis can also remove inherited access below the folder. It does not delete profiles, change your project folder, or disable the sandbox. Finish any running tasks before continuing. Choose No to exit.",
+                "Orbit  |  Restore folder privacy",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes;
+        }
         public static string Explain(Exception e){
+            if(e is CodexSwitcher.UserError)return e.Message;
             if(e is Notice)return e.Message;
             if(e is MissingMethodException||e is TypeLoadException||e is MissingFieldException){
                 return "A Windows .NET component could not load.\r\n"+e.GetType().Name+"\r\n"+e.Message;
@@ -64,7 +69,7 @@ namespace Orbit {
         readonly Stopwatch[] lastStart=new Stopwatch[Profiles.Count];
         string method="No profile launch yet";
         public Desktop(Profiles data){
-            p=data; board=new Board(p);Text="Orbit 1.2.0  |  ChatGPT profiles";
+            p=data; options=Options.Load(p);if(p.Folder!=""&&Directory.Exists(p.Folder))options.Remember(p.Folder); board=new Board(p){Single=options.Single};Text="Orbit 2.0.0  |  Projects and profiles";
             FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
             AutoScaleMode=AutoScaleMode.None;StartPosition=FormStartPosition.CenterScreen;
             DoubleBuffered=true; BackColor=Board.Bg; KeyPreview=true;
@@ -74,8 +79,8 @@ namespace Orbit {
                 factor=Math.Min(g.DpiX/96f,Math.Min((area.Width-40f)/Board.W,(area.Height-95f)/Board.H));
             factor=Math.Max(.60f,factor);
             ClientSize=new Size((int)Math.Ceiling(Board.W*factor),(int)Math.Ceiling(Board.H*factor));
-            Shown+=delegate{StartProgressTimer();Act(11);};
-            FormClosing+=delegate{closing=true;progressTimer.Dispose();};
+            Shown+=delegate{SetupTray();StartProgressTimer();Act(11);};
+            FormClosing+=delegate{closing=true;progressTimer.Dispose();Shutdown();};
         }
         protected override void OnPaint(PaintEventArgs e){e.Graphics.ScaleTransform(factor,factor);board.Paint(e.Graphics);}
         int Index(Point pt){return board.At(new Point((int)(pt.X/factor),(int)(pt.Y/factor)));}
@@ -123,8 +128,9 @@ namespace Orbit {
             Folders();
         }
         void ShowSelection(){
-            int i=p.Selected;
-            if(i==0)Status("Windows default opens the existing ChatGPT app.","This label is yours to edit. Orbit does not read the identity of the signed-in user.");
+            int i=p.Selected;board.Renewal=options.Billing[i]??"";
+            if(board.Single)Status("Switch login changes the default Codex sign-in only.","Project chat still uses the selected profile. Select 1 to use the active default login.");
+            else if(i==0)Status("Windows default opens the existing ChatGPT app.","Use Project chat for a shared conversation, or Desktop handoff to copy a prompt.");
             else if(board.Background.Contains(i))
                 Status("ChatGPT is running in the background for this profile.","Choose Reopen window to request this profile again without signing out.");
             else if(live.ContainsKey(i)&&board.Ready.Contains(i))
@@ -140,7 +146,7 @@ namespace Orbit {
             Status("Checking the installed ChatGPT version...","Your existing ChatGPT session can stay signed in.");
             Package pkg=await Task.Run(()=>Windows.Discover());
             if(closing)return;
-            board.Version=pkg.Version;
+            package=pkg;board.Version=pkg.Version;
             if(launch && i==0){
                 await Task.Run(()=>Windows.Launch(p,i,pkg,false));if(closing)return;
                 method="Windows default";
@@ -195,7 +201,11 @@ namespace Orbit {
             board.Busy=true;
             try{
                 if(action>=0&&action<5){board.Focus=-1;p.Selected=action;p.Save();ShowSelection();}
-                else if(action==5||action==11){await Inspect(action==5,false);}
+                else if(action==5&&board.Single){ManageLogins();}
+                else if(action==6&&board.Single){p.Selected=0;p.Save();await Inspect(true,false);}
+                else if(action==5||action==11){
+                    try{await Inspect(action==5,false);}finally{if(action==11&&options.Monitor)Poll();}
+                }
                 else if(action==6){
                     await Inspect(false,false);if(closing)return;
                     int i=p.Selected;
@@ -215,8 +225,8 @@ namespace Orbit {
                             if(Profiles.Equal(dest,p.Root)||dest.StartsWith(p.Root+"\\",StringComparison.OrdinalIgnoreCase)||
                               p.Root.StartsWith(dest.TrimEnd(new char[]{'\\'})+"\\",StringComparison.OrdinalIgnoreCase))
                                 throw new Notice("Choose a project folder outside Orbit's private profile data.");
-                            p.Folder=dest;p.Save();RefreshProgress();
-                            Status("Folder selected. Use Copy path to open it in a profile.","Open Continue project to save your task and start automatic checkpoints.");
+                            SelectProject(dest);
+                            Status("Folder selected. Use Copy path to open it in a profile.","Project chat sends work directly. Desktop handoff prepares a prompt to paste.");
                         }
                     }
                 }else if(action==9){
@@ -238,6 +248,17 @@ namespace Orbit {
                             "Paste in a local chat in this same folder. Review the prompt before sending.");
                     }
                     if(!closing)RefreshProgress();
+                }else if(action==15){Settings();}
+                else if(action==16){if(NewProject())OpenStudio();}
+                else if(action==17){OpenStudio();}
+                else if(action==18){Recent();}
+                else if(action==19||action==20){
+                    bool single=action==20;
+                    if(single&&!options.Single&&MessageBox.Show(this,"Switch login uses the default Codex sign-in file. You must explicitly save and switch each login. ChatGPT may keep its own sign-in or ask you to log in again. Your separate profiles stay intact.\r\n\r\nEnable this experimental mode? No credentials will change until you choose Switch.",
+                        "Orbit  |  Switch login",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+                    board.Single=options.Single=single;
+                    if(single)p.Selected=0;
+                    p.Save();options.Save(p);ShowSelection();
                 }
             }catch(Exception e){
                 if(!closing){
@@ -261,7 +282,7 @@ namespace Orbit {
         string Edit(bool handoff,string initial){
             int y=handoff?313:116;
             using(var f=Dialog(handoff?"Project handoff":"Rename profile",552,y+58)){
-                f.Controls.Add(new Label{Text=handoff?"Paste a summary you can share with the destination workspace. Orbit keeps it in memory until you quit. Copied text can remain in clipboard history.":"This changes only the label. The login and folder stay in place.",Location=new Point(20,15),Size=new Size(512,58)});
+                f.Controls.Add(new Label{Text=handoff?"Paste a summary you can share with the destination workspace. Orbit keeps it in memory until you quit. Copied text can remain in clipboard history.":"This changes only the profile label. The login and folder stay in place.",Location=new Point(20,15),Size=new Size(512,58)});
                 var entry=new TextBox{Text=initial,Location=new Point(20,handoff?80:58),Size=new Size(512,handoff?215:32),
                     Multiline=handoff,AcceptsReturn=handoff,ScrollBars=handoff?ScrollBars.Vertical:ScrollBars.None,MaxLength=handoff?15000:28,
                     BackColor=Board.Bg,ForeColor=Board.White,BorderStyle=BorderStyle.FixedSingle};
@@ -288,7 +309,7 @@ namespace Orbit {
             int i=p.Selected;
             Live snapshot;live.TryGetValue(i,out snapshot);
             bool def=i==0;
-            string report="Orbit 1.2.0  /  Windows x64\r\nChatGPT version: "+(board.Version==""?"not detected":board.Version)+
+            string report="Orbit 2.0.0  /  Windows x64\r\nChatGPT version: "+(board.Version==""?"not detected":board.Version)+
                 "\r\nSelected slot: "+(i+1)+"\r\nLast launch method: "+method+
                 "\r\n"+(def?"Windows default. No profile override.":"Matching process: "+(live.ContainsKey(i)?"found":"not seen")+
                 "\r\nWindow: "+Live.State(snapshot)+

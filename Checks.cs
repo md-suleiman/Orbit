@@ -6,7 +6,7 @@ using System.Linq;
 using System.Reflection;
 
 namespace Orbit {
-    static class Checks {
+    static partial class Checks {
         static int count;
         static void Verify(bool ok,string msg){if(!ok)throw new Exception(msg); count++;Console.WriteLine("PASS  "+msg);}
         static bool Denied(Action task){try{task();}catch(Notice){return true;}return false;}
@@ -58,12 +58,13 @@ namespace Orbit {
                 Verify(!Windows.Focus(hidden)&&!Windows.Focus(null),"No focus attempt with an invalid window");
                 CheckProjectThread(fake,again);
                 CheckRecovery(fake,again);
+                ExtraChecks(fake,again);
                 var board=new Board(again);
                 Verify(board.Hit.All(x=>new Rectangle(0,0,Board.W,Board.H).Contains(x))&&board.Hit.Select((x,i)=>board.At(new Point(x.X+2,x.Y+2))==i).All(x=>x),"All profile, project and handoff targets are reachable");
                 Verify(!board.Hit.Any(x=>board.Hit.Any(y=>x!=y&&x.IntersectsWith(y))),"Hit regions do not overlap");
                 using(var bitmap=new Bitmap(Board.W,Board.H))using(var g=Graphics.FromImage(bitmap)){
                     for(int i=0;i<5;i++){again.Selected=i;board.Paint(g);}
-                    Verify(bitmap.GetPixel(500,211).ToArgb()==Board.Mint.ToArgb(),"Rendered all profile selections");
+                    Verify(bitmap.GetPixel(369,292).ToArgb()==Board.Mint.ToArgb(),"Rendered all profile selections");
                 }
                 Verify(!Directory.Exists(Path.Combine(fake,".codex"))&&!File.ReadAllText(p.Settings).Contains("untouched"),"No default state created or profile contents copied to preferences");
                 Console.WriteLine("Passed "+count+" checks. Windows Store activation and sign-in require a real desktop trial.");
