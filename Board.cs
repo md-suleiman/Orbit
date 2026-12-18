@@ -11,13 +11,14 @@ namespace Orbit {
         public const int W=972,H=680;
         public readonly Profiles P;
         public string Version="", Message="Looking for the ChatGPT desktop app...",Hint="Your existing Windows login stays in the first slot.";
-        public bool Busy,Warning,Tracking,Single=false;
+        public bool Busy,Warning,Tracking,Single=false,Checking;
+        public int Threshold=15;
         public Usage[] Stats=System.Linq.Enumerable.Range(0,5).Select(i=>new Usage()).ToArray();
         public string Renewal="";
         public string ScanStatus="Project chat keeps a local conversation for all five profiles.";
         public int Hover=-1,Focus=-1;
         public HashSet<int> Open=new HashSet<int>(), Background=new HashSet<int>(), Ready=new HashSet<int>();
-        public readonly Rectangle[] Hit=new Rectangle[21];
+        public readonly Rectangle[] Hit=new Rectangle[22];
         public static Color C(string hex){return ColorTranslator.FromHtml("#"+hex);}
         public static readonly Color Bg=C("101318"),Panel=C("191e25"),White=C("f3f5f8"),Soft=C("a7b2c0"),Line=C("303944"),Mint=C("96eed5"),Amber=C("ffd392");
         public static readonly Color[] Accents={C("acc5ff"),Mint,C("e0b7fc"),C("ffb398"),C("f6d990")};
@@ -39,6 +40,7 @@ namespace Orbit {
             Hit[17]=new Rectangle(620,531,304,43);
             Hit[18]=new Rectangle(824,361,100,32);
             Hit[19]=new Rectangle(207,21,165,33);
+            Hit[21]=new Rectangle(542,21,99,33);
             Hit[20]=new Rectangle(380,21,145,33);
         }
         public int At(Point p){for(int i=0;i<Hit.Length;i++)if(Hit[i].Contains(p))return i;return -1;}
@@ -75,10 +77,10 @@ namespace Orbit {
         }
         void Gauge(Graphics g,int x,Meter m,string title) {
             Txt(g,title,x,172,155,23,13,Soft,true);
-            Txt(g,m.Percent,x+180,168,88,29,18,m.Current&&m.Left<=15?Amber:White,true,true);
+            Txt(g,m.Percent,x+180,168,88,29,18,m.Current&&m.Left<=Threshold?Amber:White,true,true);
             Card(g,new Rectangle(x,204,266,6),Line,3,Line);
             if(m.Current&&m.Left>0){
-                var color=m.Left<=15?Amber:Mint;
+                var color=m.Left<=Threshold?Amber:Mint;
                 Card(g,new Rectangle(x,204,Math.Max(6,m.Left*266/100),6),color,3,color);
             }
             Txt(g,m.Next,x,214,275,26,12,Soft);
@@ -88,9 +90,9 @@ namespace Orbit {
             using(var fill=new SolidBrush(Bg))g.FillRectangle(fill,0,0,W,H);
             Logo(g,43,37,1.18f);
             Txt(g,"Orbit",71,16,82,41,25,White,true);
-            Txt(g,"2.0",157,20,49,34,14,Mint,true);
+            Txt(g,"2.0.1",148,20,55,34,13,Mint,true);
             Button(g,19,"Separate windows",!Single);Button(g,20,"Switch login",Single);
-            Button(g,11,"Refresh");Button(g,12,"Details");Button(g,15,"Settings");
+            Button(g,21,Checking?"Checking…":"Usage");Button(g,11,"Refresh");Button(g,12,"Details");Button(g,15,"Settings");
             Txt(g,"PROFILES",26,77,178,23,12,Soft,true);
             Txt(g,"1 – 5",243,77,68,23,12,Soft,false,true);
             int sel=P.Selected;
@@ -107,16 +109,16 @@ namespace Orbit {
             }
             Card(g,new Rectangle(334,78,614,258),Panel,14,Line);
             var u=Stats[sel];
-            Txt(g,Single?"LOGIN MODE    /    PROFILE 0"+(sel+1):"PROFILE  0"+(sel+1),358,90,467,23,12,Accents[sel],true);
+            Txt(g,Single?(sel==0?"DEFAULT LOGIN    /    PROFILE 01":"SEPARATE PROFILE 0"+(sel+1)+"    /    SWITCH AFFECTS 01"):"PROFILE  0"+(sel+1),358,90,467,23,12,Accents[sel],true);
             Button(g,7,"Rename");
             Txt(g,P.Names[sel],356,110,465,37,24,White,true);
-            string detail=u.Plan==""?(u.Problem!=""?u.Problem:"Usage and sign-in options are in Settings."):u.Plan+(u.Workspace==""?"":"   /   "+u.Workspace);
+            string detail=u.LocalOnly?"Last local session · account unverified":u.Plan==""?(u.Problem!=""?u.Problem:"Click Usage for limits, resets and connection help."):u.Plan+(u.Workspace==""?"":"   /   "+u.Workspace);
             if(Renewal!="")detail+="     ·     Reminder  "+Renewal;
             Txt(g,detail,358,144,566,22,13,Soft);
-            Gauge(g,358,u.Short,"5h remaining");Gauge(g,652,u.Week,"7d remaining");
-            string reading=u.Updated==DateTime.MinValue?"":("Updated "+u.Updated.ToLocalTime().ToString("HH:mm")+(u.Resets<0?"":"    /    "+u.Resets+" resets available"));
-            Txt(g,u.Blocked?"Usage limit reported. Review your project before a handoff.":u.Problem!=""&&u.Plan!=""?u.Problem:reading,358,237,570,26,13,u.Blocked?Amber:Soft);
-            Button(g,5,Busy?"Working…":Single?"Manage saved logins":Open.Contains(sel)?"Focus window":Background.Contains(sel)?"Reopen window":sel==0?"Open ChatGPT":"Open profile",true);
+            Gauge(g,358,u.Short,u.Short.Title("Primary")+" left");Gauge(g,652,u.Week,u.Week.Title("Secondary")+" left");
+            string reading=u.LocalOnly?"Estimate from "+u.Updated.ToLocalTime().ToString("d MMM, HH:mm")+"   ·   Open Usage for details":u.Updated==DateTime.MinValue?(Checking?"Checking Codex…":"") :("Checked "+u.Updated.ToLocalTime().ToString("HH:mm")+(u.Resets<0?"":"    /    "+u.Resets+" resets available"));
+            Txt(g,u.Blocked?"Usage limit reported. Review your project before a handoff.":u.LocalOnly?reading:u.Problem!=""?(u.Plan!=""?u.Problem:"Open Usage for details and next steps."):reading,358,237,570,26,13,u.Blocked?Amber:Soft);
+            Button(g,5,Busy?"Working…":Single?"Default login vault":Open.Contains(sel)?"Focus window":Background.Contains(sel)?"Reopen window":sel==0?"Open ChatGPT":"Open profile",true);
             Button(g,6,Single?"Open default window":sel==0?"Check account":P.IsChecked(sel,Version)?"Review account":"I checked the account");
             Card(g,new Rectangle(334,350,614,248),Panel,14,Line);
             Txt(g,"Shared project",357,359,366,36,20,White,true);

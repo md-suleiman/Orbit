@@ -10,7 +10,7 @@ namespace Orbit {
         static int count;
         static void Verify(bool ok,string msg){if(!ok)throw new Exception(msg); count++;Console.WriteLine("PASS  "+msg);}
         static bool Denied(Action task){try{task();}catch(Notice){return true;}return false;}
-        static int Main(){
+        [STAThread] static int Main(){
             string fake=Path.Combine(Path.GetTempPath(),"Orbit checks & spaces "+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(fake);
             try{
@@ -59,6 +59,8 @@ namespace Orbit {
                 CheckProjectThread(fake,again);
                 CheckRecovery(fake,again);
                 ExtraChecks(fake,again);
+                if(Environment.OSVersion.Platform==PlatformID.Win32NT&&Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true")
+                    Desktop.TestWindows(again,Verify);
                 var board=new Board(again);
                 Verify(board.Hit.All(x=>new Rectangle(0,0,Board.W,Board.H).Contains(x))&&board.Hit.Select((x,i)=>board.At(new Point(x.X+2,x.Y+2))==i).All(x=>x),"All profile, project and handoff targets are reachable");
                 Verify(!board.Hit.Any(x=>board.Hit.Any(y=>x!=y&&x.IntersectsWith(y))),"Hit regions do not overlap");

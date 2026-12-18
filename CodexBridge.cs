@@ -16,6 +16,8 @@ namespace Orbit {
         readonly JavaScriptSerializer json=Local.Json();
         int seq;
         readonly string home;
+        string rateFailure="";
+        readonly bool meterOnly;
         public static string Find(Package pkg,Options options){
             if(options.Binary!=""){
                 var info=new FileInfo(options.Binary);
@@ -25,13 +27,27 @@ namespace Orbit {
                 return info.FullName;
             }
             if(pkg!=null){
-                var root=Path.GetDirectoryName(pkg.Exe);
-                foreach(var s in new[]{@"resources\codex.exe",@"resources\bin\codex.exe","codex.exe"}){
-                    string path=Path.Combine(root,s);
-                    if(File.Exists(path))return path;
+                string file=CliSearch.Packaged(Path.GetDirectoryName(pkg.Exe));
+                if(file!=null)return file;
+                if(Environment.OSVersion.Platform==PlatformID.Win32NT){
+                    try{
+                        var runtime=Windows.Runtime();
+                        if(runtime!=null){file=CliSearch.Packaged(runtime);if(file!=null)return file;}
+                    }catch(Notice){}
                 }
             }
-            throw new Notice("Open Settings and choose the official Codex CLI executable (codex.exe). Separate windows and desktop handoffs work without it.");
+            throw new Notice("Codex CLI not found. Use Settings → Browse to select the official codex.exe or enable session estimates in Usage.");
+        }
+        internal static string Plain(string path){
+            if(path.StartsWith(@"\\?\",StringComparison.Ordinal)&&path.Length>6&&Char.IsLetter(path[4])&&path[5]==':'&&path[6]=='\\')path=path.Substring(4);
+            return path.TrimEnd('\\','/');
+        }
+        internal static bool SameFolder(string a,string b){
+            try{
+                if(String.IsNullOrWhiteSpace(a)||String.IsNullOrWhiteSpace(b))return false;
+                a=Plain(a);b=Plain(b);
+                return Path.IsPathRooted(a)&&Path.IsPathRooted(b)&&Profiles.Equal(Path.GetFullPath(a),Path.GetFullPath(b));
+            }catch{return false;}
         }
         public static string Home(Profiles p,int i){
             Profiles.Validate(i);
@@ -54,7 +70,8 @@ namespace Orbit {
             si.EnvironmentVariables["CODEX_SQLITE_HOME"]=dir;
             return si;
         }
-        public CodexBridge(string exe,string dir){
+        public CodexBridge(string exe,string dir,bool usageOnly=false){
+            meterOnly=usageOnly;
             home=dir;child=Process.Start(Start(exe,dir,false));
             try{
                 child.ErrorDataReceived+=delegate{};child.BeginErrorReadLine();
@@ -68,10 +85,12 @@ namespace Orbit {
         }
         void Write(object payload){input.WriteLine(json.Serialize(payload));}
         async Task<Map> Read(DateTime deadline,CancellationToken cancel){
+            cancel.ThrowIfCancellationRequested();
+            if(DateTime.UtcNow>deadline)throw new Notice("Codex did not respond in time. Check your connection, then retry.");
             var line=child.StandardOutput.ReadLineAsync();
             while(!line.IsCompleted){
                 cancel.ThrowIfCancellationRequested();
-                if(DateTime.UtcNow>deadline)throw new Notice("Codex timed out. Your chat is saved. Check the sign-in or open the desktop handoff.");
+                if(DateTime.UtcNow>deadline)throw new Notice(meterOnly?"Usage check timed out. Check your connection or try session estimates.":"Codex timed out. Your chat is saved. Check the sign-in or open the desktop handoff.");
                 await Task.WhenAny(line,Task.Delay(200)).ConfigureAwait(false);
             }
             string raw=await line.ConfigureAwait(false);
@@ -86,12 +105,21 @@ namespace Orbit {
         }
         async Task<Map> Call(string method,object args,CancellationToken cancel){
             int id=++seq; Write(new{id=id,method=method,@params=args});
-            DateTime deadline=DateTime.UtcNow.AddSeconds(method=="initialize"?18:35);
+            DateTime deadline=DateTime.UtcNow.AddSeconds(meterOnly?9:method=="initialize"?18:35);
             for(;;){
                 Map packet=await Read(deadline,cancel).ConfigureAwait(false);
                 if(packet==null||ClientRequest(packet)||Data.Num(packet,"id")!=id)continue;
                 if(packet.ContainsKey("error")){
-                    if(method=="account/rateLimits/read")return null;
+                    if(method=="account/rateLimits/read"){
+                        var error=Data.Obj(packet,"error");
+                        string message=Data.Str(error,"message").ToLowerInvariant();
+                        rateFailure=Data.Num(error,"code")==-32601?"This Codex CLI lacks usage support. Update it or use session estimates.":
+                            message.Contains("auth")||message.Contains("login")||message.Contains("401")?"Codex needs a fresh sign-in. Use Settings → Save + connect.":
+                            message.Contains("429")?"Codex requested fewer checks. Wait a few minutes before retrying.":
+                            message.Contains("403")?"This workspace denied the limit check. Check the workspace in Codex.":
+                            "The usage service did not respond. Check your connection or try session estimates.";
+                        return null;
+                    }
                     throw new Notice(Failure(Data.Obj(packet,"error"),method));
                 }
                 return Data.Obj(packet,"result");
@@ -106,14 +134,16 @@ namespace Orbit {
             return "Codex could not complete "+stage+". Check sign-in, connectivity and permissions in the official app.";
         }
         public async Task<Usage> Inspect(CancellationToken cancel){
-            var data=await Call("initialize",new{clientInfo=new{name="orbit_windows",title="Orbit",version="2.0.0"}},cancel).ConfigureAwait(false);
+            var data=await Call("initialize",new{clientInfo=new{name="orbit_windows",title="Orbit",version="2.0.1"}},cancel).ConfigureAwait(false);
             string folder=Data.Str(data,"codexHome");
-            if(folder.Length==0||!Profiles.Equal(Path.GetFullPath(folder).TrimEnd('\\','/'),Path.GetFullPath(home).TrimEnd('\\','/')))
+            if(!SameFolder(folder,home))
                 throw new Notice("The Codex app server did not confirm the expected profile directory. Update the CLI or use Desktop handoff.");
             Write(new{method="initialized",@params=new{}});
             var a=await Call("account/read",new{refreshToken=false},cancel).ConfigureAwait(false);
             var rate=Data.Str(Data.Obj(a,"account"),"type")=="chatgpt"?await Call("account/rateLimits/read",new{},cancel).ConfigureAwait(false):null;
-            return Usage.Parse(a,rate);
+            var u=Usage.Parse(a,rate);
+            if(rateFailure!=""){u.Problem=rateFailure;u.Reason="Limits unavailable";}
+            return u;
         }
         public async Task Recheck(Usage expected,CancellationToken cancel){
             cancel.ThrowIfCancellationRequested();
@@ -129,7 +159,7 @@ namespace Orbit {
             string tid=Data.Str(Data.Obj(started,"thread"),"id");
             string cwd=Data.Str(started,"cwd");
             Map policy=Data.Obj(started,"sandbox");
-            if(tid==""||!Profiles.Equal(cwd.TrimEnd('\\','/'),folder.TrimEnd('\\','/'))||
+            if(tid==""||!SameFolder(cwd,folder)||
                 Data.Str(policy,"type")!="workspaceWrite")
                 throw new Notice("Codex did not confirm the requested project and workspace sandbox. No message sent.");
             cancel.ThrowIfCancellationRequested();

@@ -86,6 +86,16 @@ Invoke-CommandInDesktopPackage -PackageFamilyName $pkg.PackageFamilyName -AppId 
                 return stdout.Result.Trim();
             }
         }
+        public static string Runtime(){
+            string root=Power(@"
+$ErrorActionPreference='Stop'
+[Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
+Get-AppxPackage -Name 'OpenAI.CodexPrimaryRuntime*' | Where-Object { $_.PublisherId -eq '3k8sg7r9htsxt' } | Sort-Object Version -Descending | Select-Object -First 1 | ForEach-Object { [Console]::WriteLine($_.InstallLocation) }
+",null,null);
+            if(String.IsNullOrEmpty(root)||!Path.IsPathRooted(root)||root.StartsWith(@"\\")||
+                !Path.GetFileName(root).StartsWith("OpenAI.CodexPrimaryRuntime",StringComparison.OrdinalIgnoreCase))return null;
+            return root;
+        }
         public static Package Discover(){
             return Package.Parse(Power(Detect+"[Console]::WriteLine($pkg.Version.ToString()+'|'+$id+'|'+$exe)",null,null));
         }

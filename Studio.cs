@@ -43,7 +43,8 @@ namespace Orbit {
         public static JavaScriptSerializer Json(){return new JavaScriptSerializer{MaxJsonLength=8000000,RecursionLimit=80};}
     }
     sealed class Options {
-        public bool Single,Monitor,Alerts=true,Tray=true;
+        public bool Single,Monitor,Alerts=true,Tray,Estimates,Recovery;
+        public int PreferencesVersion=1;
         public int Threshold=15;
         public string Binary="",Digest="";
         public string[] Billing={"","","","",""};
@@ -62,6 +63,9 @@ namespace Orbit {
                 if(o==null||o.Billing==null||o.Billing.Length!=5||o.Threshold<1||o.Threshold>100||o.Recent==null||
                     o.Recent.Count>12||o.Recent.Any(x=>String.IsNullOrWhiteSpace(x)||!Path.IsPathRooted(x))||
                     o.Binary==null||o.Digest==null)throw new InvalidDataException();
+                // Version 2.0 preview hid the taskbar by default. Migrate just once.
+                var keys=Local.Json().DeserializeObject(Encoding.UTF8.GetString(data)) as Dictionary<string,object>;
+                if(!keys.ContainsKey("PreferencesVersion"))o.Tray=false;
                 return o;
             }catch{throw new Notice("Orbit could not read options-v2.json. Your profiles and chats are separate. Rename this settings file to reset preferences.");}
         }

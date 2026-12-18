@@ -10,7 +10,7 @@ pushd "%~dp0"
 if errorlevel 1 goto failed
 set "ORBIT_FLAGS=/nologo /langversion:5 /codepage:65001 /platform:x64 /optimize+ /warnaserror+ /reference:System.dll /reference:System.Core.dll /reference:System.Management.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Web.Extensions.dll /reference:System.Security.dll /reference:System.Xml.dll"
 set "ORBIT_VAULT=Contracts.cs Core.cs WindowsHost.cs"
-set "ORBIT_APP=Profiles.cs Board.cs Windows.cs Desktop.cs ProjectLog.cs ThreadDialog.cs Checkpoints.cs Resume.cs Studio.cs Limits.cs CodexBridge.cs LoginPanel.cs Tray.cs ProjectChat.cs %ORBIT_VAULT%"
+set "ORBIT_APP=Profiles.cs Board.cs Windows.cs Desktop.cs ProjectLog.cs ThreadDialog.cs Checkpoints.cs Resume.cs Studio.cs UsageReader.cs Limits.cs CodexBridge.cs LoginPanel.cs Tray.cs ProjectChat.cs %ORBIT_VAULT%"
 echo Checking login recovery with synthetic data...
 "%ORBIT_CSC%" %ORBIT_FLAGS% /target:exe /define:TEST_BUILD /main:CodexSwitcher.Tests /out:"%ORBIT_OUT%\VaultTests.exe" Tests.cs %ORBIT_VAULT%
 if errorlevel 1 goto failedPop

@@ -110,7 +110,12 @@ namespace Orbit {
                     status.ForeColor=Board.Mint;status.Text=board.Stats[p.Selected].Compact+"    /    "+(p.Selected==0?"Current default Codex login. ":"Separate Codex profile. ")+intro;
                 };
                 choose.SelectedIndexChanged+=delegate{chooseProfile();};
-                connect.Click+=delegate{try{Settings();}catch(Exception e){MessageBox.Show(f,Program.Explain(e));}};
+                connect.Click+=async delegate{
+                    running=true;controls();stop.Enabled=false;
+                    try{await StopPoll();Settings();}
+                    catch(Exception e){MessageBox.Show(f,Program.Explain(e));}
+                    finally{running=false;controls();}
+                };
                 desktop.Click+=async delegate{
                     if(draft.Text.Trim().Length>0&&state.Goal==""){MessageBox.Show(f,"Paste your original task into Desktop handoff. Your unsent draft stays here.");}
                     running=true;controls();stop.Enabled=false;
@@ -122,7 +127,8 @@ namespace Orbit {
                 Action<string> problem=message=>{status.ForeColor=Board.Amber;status.Text=message;};
                 Func<bool,Task> submit=async delegate(bool continuation){
                     if(running)return;
-                    if(polling||connecting||cliLogin!=null){problem("Please finish the login or wait for the usage refresh to finish.");return;}
+                    if(connecting||cliLogin!=null){problem("Finish the browser sign-in first.");return;}
+                    if(choose.SelectedIndex==0&&options.Recovery){problem("Verify or restore the pending default login in Switch login first.");return;}
                     string question=draft.Text.Trim();
                     if(question==""&&!continuation){draft.Focus();problem("Enter a task or question first.");return;}
                     if(continuation)question="Continue the latest unfinished request. Verify current files and changes first. Do not repeat completed work."+(question==""?"":"\r\n"+question);
@@ -130,6 +136,7 @@ namespace Orbit {
                     running=true;approved=false;active=new CancellationTokenSource();controls();
                     var token=active.Token;status.ForeColor=Board.Mint;
                     try{
+                        await StopPoll();token.ThrowIfCancellationRequested();
                         status.Text="Saving the task and checking the current files…";
                         if(state.Goal=="")state=await Task.Run(()=>tracker.Save(question,true));
                         state=await Task.Run(()=>tracker.Capture());

@@ -20,7 +20,7 @@ namespace CodexSwitcher {
         private readonly string authPath;
         private readonly string vaultDirectory;
         private readonly string vaultPath;
-        private readonly string aliasPath;
+
         private AppInstall lastInstall;
 #if TEST_BUILD
         private readonly bool syntheticFixture;
@@ -31,9 +31,12 @@ namespace CodexSwitcher {
             "[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false);" +
             "$apps=@(Get-AppxPackage -Name 'OpenAI.Codex' -ErrorAction Stop);" +
             "if($apps.Count -ne 1 -or $apps[0].PackageFamilyName -ne 'OpenAI.Codex_2p2nqsd0c76g0'){throw 'PACKAGE_SELECTION'};" +
+            "$manifest=Get-AppxPackageManifest -Package $apps[0].PackageFullName;" +
+            "$entry=@($manifest.SelectNodes('//*[local-name()=''Application'']')|Where-Object {[IO.Path]::GetFileName($_.GetAttribute('Executable')) -eq 'ChatGPT.exe'});" +
+            "if($entry.Count -ne 1){throw 'APP_ENTRY'};" +
             "$runtimes=@(Get-AppxPackage -Name 'OpenAI.CodexPrimaryRuntime*' -ErrorAction Stop);" +
             "[pscustomobject]@{version=$apps[0].Version.ToString();" +
-            "desktopRoot=$apps[0].InstallLocation;" +
+            "desktopRoot=$apps[0].InstallLocation;appId=$entry[0].GetAttribute('Id');" +
             "runtimeRoots=@($runtimes|ForEach-Object {$_.InstallLocation})}" +
             "|ConvertTo-Json -Depth 4 -Compress";
 
@@ -43,7 +46,7 @@ namespace CodexSwitcher {
             authPath = Path.Combine(profile, ".codex", "auth.json");
             vaultDirectory = Path.Combine(local, "CodexSwitcher");
             vaultPath = Path.Combine(vaultDirectory, "vault.bin");
-            aliasPath = Path.Combine(local, "Microsoft", "WindowsApps", "chatgpt-desktop.exe");
+
         }
 
 #if TEST_BUILD
@@ -58,7 +61,7 @@ namespace CodexSwitcher {
             authPath = Path.Combine(root, "fixture-auth.json");
             vaultDirectory = Path.Combine(root, "vault");
             vaultPath = Path.Combine(vaultDirectory, "vault.bin");
-            aliasPath = Path.Combine(root, "never-launched.exe");
+            string aliasPath = Path.Combine(root, "never-launched.exe");
             lastInstall = new AppInstall { Version = "0.0.0.0", AliasPath = aliasPath, PackageRoots = new List<string> { root } };
             syntheticFixture = true;
         }
@@ -92,10 +95,10 @@ namespace CodexSwitcher {
                         AddPackageRoot(app, path);
                     }
                 }
-                FileAttributes? aliasAttributes = CheckLocalPath(aliasPath, true);
-                if (!aliasAttributes.HasValue || (aliasAttributes.Value & FileAttributes.Directory) != 0)
-                    throw new UserError("The registered ChatGPT desktop launch alias is unavailable. Open ChatGPT from Start and repair its app execution alias if needed.");
-                app.AliasPath = aliasPath;
+                string id=StringValue(value,"appId");
+                if (!System.Text.RegularExpressions.Regex.IsMatch(id,@"\A[A-Za-z0-9.-]{1,128}\z"))
+                    throw new UserError("The registered ChatGPT app entry is unavailable. Open ChatGPT from Start and retry.");
+                app.AliasPath = @"shell:AppsFolder\OpenAI.Codex_2p2nqsd0c76g0!"+id;
                 lastInstall = CopyInstall(app);
                 return app;
             } catch (UserError) { throw; }
@@ -141,7 +144,7 @@ namespace CodexSwitcher {
                     }
                 }
                 if (busy.Count != 0)
-                    throw new UserError("Close these applications before saving or switching a login: " + String.Join(", ", busy) + ". Finish or pause your work first.");
+                    throw new UserError("Close these applications before saving or switching a login: " + String.Join(", ", busy) + ". Finish work and quit the apps from their tray icons. If extension-host remains, close the browser using the Codex extension.");
             } catch (UserError) { throw; }
             catch { throw new UserError("Could not confirm that ChatGPT and local Codex processes are closed. Close them and retry."); }
         }
@@ -306,12 +309,11 @@ namespace CodexSwitcher {
 #if TEST_BUILD
                 if (syntheticFixture) throw new UserError("Synthetic tests cannot launch the real desktop application.");
 #endif
-                if (app == null || !String.Equals(app.AliasPath, aliasPath, StringComparison.OrdinalIgnoreCase))
-                    throw new UserError("The ChatGPT launch alias was not verified.");
-                FileAttributes? attributes = CheckLocalPath(aliasPath, true);
-                if (!attributes.HasValue || (attributes.Value & FileAttributes.Directory) != 0)
-                    throw new UserError("The ChatGPT desktop launch alias is unavailable.");
-                Process.Start(new ProcessStartInfo { FileName = aliasPath, UseShellExecute = true });
+                if (app == null || lastInstall == null || !String.Equals(app.AliasPath,lastInstall.AliasPath,StringComparison.Ordinal) ||
+                    !app.AliasPath.StartsWith(@"shell:AppsFolder\OpenAI.Codex_2p2nqsd0c76g0!",StringComparison.Ordinal))
+                    throw new UserError("The registered ChatGPT app entry could not be verified.");
+                string explorer=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe");
+                using(Process launched=Process.Start(new ProcessStartInfo(explorer,app.AliasPath){UseShellExecute=false})){}
             } catch (UserError) { throw; }
             catch { throw new UserError("Could not open ChatGPT. Open it from the Windows Start menu and check its account and workspace."); }
         }
