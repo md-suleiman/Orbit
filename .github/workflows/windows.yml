@@ -1,0 +1,19 @@
+name: Windows checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['*.cs', 'Build-from-source.cmd', 'Orbit.ico']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build x64 and run synthetic profile, encryption and recovery tests
+        shell: cmd
+        run: call Build-from-source.cmd --test-only
