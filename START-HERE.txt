@@ -1,6 +1,6 @@
-ORBIT 2.0.0    /    WINDOWS x64    /    PREVIEW
+ORBIT 2.0.1    /    WINDOWS x64
 
-UPGRADE FROM 1.2
+UPGRADE FROM 1.2 OR 2.0 PREVIEW
 1. Quit the old Orbit window. Keep your existing profile folders.
 2. Extract this whole ZIP into a new folder. Open Orbit.exe normally.
    No administrator access is needed. The EXE is unsigned. Keep Windows
@@ -13,7 +13,9 @@ UPGRADE FROM 1.2
    Always check the account and the workspace in the official app.
 
 USAGE AND PROJECT CHAT
-Open Settings. Enable the five-minute usage check, then Save. Use Refresh.
+Click Usage or press Ctrl+U. Pick a profile to see its last check, reset
+times and connection help. Refresh now works with automatic checking off.
+For updates every five minutes, enable that option in Settings.
 A dash means no current reading. An optional date you enter is a reminder.
 Orbit tries the Codex program packaged with the Windows ChatGPT app.
 If it cannot find one, use the CLI guide in Settings, install the official
@@ -22,6 +24,16 @@ a launcher from a project or an unknown binary. Reselect after updates.
 Choose Save + connect only if the profile needs a Codex login. It runs
 the official browser sign-in. This may change the active Codex login.
 A signed-in desktop window alone does not guarantee the CLI is connected.
+
+No live reading? Check the message in Usage. You can optionally turn on
+local estimates there. This scans recent local session files, which may
+contain chat text, for rate-limit events. A ~ number is an estimate and
+may come from an older login. Check the time and account before use.
+
+TASKBAR AND TRAY
+Minimize keeps Orbit on the taskbar. To hide it, right-click its tray
+icon and choose Minimize to tray. Open the EXE again or click the tray
+icon to restore Orbit. Close the window or choose Quit Orbit to exit.
 
 ONE CONVERSATION FOR YOUR PROJECT
 1. Choose New project. Give it a name and select a trusted parent folder.
@@ -55,14 +67,19 @@ TWO LAUNCH MODES
 Separate windows is recommended. Profile 1 is the normal Windows app.
 Profiles 2 to 5 have their own requested desktop and Codex folders.
 
-Switch login is experimental. The toggle alone changes no credentials.
-Select Manage saved logins. Quit ChatGPT, Codex and editors before saving
-a sign-in. Save your own current sign-in with its workspace label. Sign
-in normally to another account, quit and save that one too. Select a
-saved login and Switch. Verify the account AND workspace in the official
-app before using I verified the login. If the app asks for a login or
-shows the wrong account, quit it and select Restore previous. Do not
-confirm a failed switch. Use Separate windows if that happens.
+Switch login is experimental and only supports file-based Codex logins.
+1. Finish all work. Quit ChatGPT, Codex and editors, including tray apps.
+2. Click Switch login. Accept the explanation to open the default vault.
+3. Choose Save current. Include the workspace in the label. For another
+   login, use Browser sign-in, complete it and reopen Switch login.
+   Save current again. Sign-in can require two-factor authentication.
+4. Select another saved row and click Switch. ChatGPT should open.
+   Check the account AND workspace and test a harmless request before
+   clicking I verified the login. A request uses your account allowance.
+5. If you see the wrong account or a sign-in screen, quit ChatGPT, then
+   select Restore previous. Keep using Separate windows in that case.
+   Never confirm a failed switch. Open Switch login to resolve a pending
+   switch even if you have restarted Orbit.
 The file switch affects all clients using the default Codex login.
 The other Orbit windows keep their own folders. In Project chat use
 profile 1 for the default login. Switch login cannot replace an operating

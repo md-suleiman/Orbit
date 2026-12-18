@@ -1,28 +1,31 @@
-# Orbit 2.0.0 preview verification
+# Orbit 2.0.1 verification
 
-The release targets Windows x64 and .NET Framework 4.8. I compiled the application and test programs with Mono against Microsoft's .NET Framework 4.8 reference assemblies. Compiler warnings are treated as errors. The executable is unsigned.
+[Successful Windows run for the release source](https://github.com/md-suleiman/Orbit/actions/runs/50332955647)
 
-## Tested here
+The GitHub Windows Server 2022 runner compiled Orbit x64 with the .NET Framework C# compiler. The first run exposed two unsupported asynchronous cleanup statements. The corrected run passed all **148 checks** and built the production program. The ZIP contains a separate unsigned build of that same application source, compiled with Mono against Microsoft .NET Framework 4.8 reference assemblies. Both builds treat warnings as errors.
 
-| Check | Result |
+## What passed
+
+| Environment | Result |
 | --- | --- |
-| Launcher, project and usage tests | 95 passed under Mono |
-| Sign-in manager tests | 27 passed using synthetic accounts and an in-memory host |
-| Additional stdio integration tests | Six simulated runs passed for a completed turn, a usage limit, an incorrect profile folder, a wrong working directory, an unsafe sandbox response and cancellation |
-| Official Codex app server | Initialized against an empty temporary home and confirmed that missing sign-in was reported. No real user credentials or model requests were used. |
-| Dashboard | Rendered offscreen with sample data and checked control geometry at all five profile selections |
+| Windows launcher, usage and projects | 118 checks. These include four WinForms checks for taskbar visibility, saving tray preferences, tray-only hiding and restoring the window through the second-instance signal. |
+| Windows login and recovery | 30 checks using synthetic data. The suite exercised Windows data protection, encrypted vault replacement, access rules, recovery after interruption and handling of stale or missing files. |
+| Portable checks | 114 app checks and 27 login checks passed under Mono. These overlap the Windows suite. |
+| Separate protocol harness | Ten simulated runs covered a completed turn, out of usage, wrong profile, wrong project, unsafe sandbox, cancellation, sign-in failure, unsupported usage methods, backoff and access denial. |
+| Official CLI | Codex CLI 0.172.0-alpha.2 initialized with an empty temporary home and correctly reported missing sign-in. No customer credentials or real model requests were used. |
+| Dashboard | Rendered with sample data and checked controls at all five profile selections. |
 
-Checks include permission filtering, profile routing, ambiguous processes, encrypted conversation round trips, project separation, user and assistant messages across restarts, missing and expired rate limits, interruption recovery, changed markers, external notes, settings and view geometry. The CLI protocol was checked against the schema emitted by Codex CLI 0.172.0-alpha.2. Other client versions can change behavior.
+Cases include preserving the existing user settings on upgrade, parsing reordered, short, fractional and missing usage windows, reading partial session files, excluding expired samples, selecting a trusted CLI and detecting a changed binary. Project checks cover local conversation recovery, project separation and handoffs.
 
-## Windows checks still needed
+Run **Build-from-source.cmd --test-only** to compile the Windows application and exercise synthetic checks without opening Orbit. The four additional WinForms checks run only in Windows CI. The production app excludes the test fixture host.
 
-This build has not run on a Windows PC. The GUI dialogs, system tray, signed-in usage, live model turns, Windows data protection and ACL changes, Store app activation and sign-in restoration need a real Windows test. An attempted live thread initialization in an empty test environment stopped at the host's sandbox boundary. Only simulated turns were completed here. The optional credential switch can still result in the wrong workspace or a login screen. Keep the separate window method as your default until you have verified a round trip. Neither the official desktop app nor its account-scoped conversations are modified to force a shared thread.
+## What still needs a signed-in Windows desktop
 
-To run the bundled checks locally use `Build-from-source.cmd --test-only`. This includes three Windows checks for the current user's data protection and synthetic file/vault replacement. It never uses a real login in the test suite. The command compiles the production executable separately without the test fixture host.
+The hosted runner does not have a configured ChatGPT Store installation or a signed-in workspace. Live limits, notifications, desktop profile separation, package activation, browser login, the actual account after restoring a sign-in and a real Codex project turn still need a desktop trial. The optional switch can result in the wrong workspace or a login screen. Verify the workspace before sharing a project. Keep using Separate windows if your client retains its own session.
 
 ## Suggested smoke test
 
-1. Use a disposable empty project, select an authorized account and enable usage. Check the actual workspace in the review screen.
+1. Use a disposable empty project, select an authorized account and click Usage. Check the actual workspace in the review screen.
 2. Ask Project chat to create a file called `sample.txt` containing one short line. This uses ordinary Codex usage. Verify the file on disk.
 3. Close and reopen Orbit, select the same project, and choose a different authorized profile in Project chat. Ask it to add a second line. Check the preview includes the first request and the account you intended. Confirm the two lines are present. Do not use confidential work for this test.
 4. Confirm tray restore, notifications, saved settings and handoff prompts. Never send credentials, vault contents or private chats in a bug report.
